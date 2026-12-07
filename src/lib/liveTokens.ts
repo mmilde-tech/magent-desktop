@@ -1,5 +1,23 @@
 /** Mirror core/llm_stream_stats.py display helpers for bridge `progress` payloads. */
 
+/** Human-readable token counts (42, 2.4k, 1.03M — not 1029.9k). */
+export function formatTokenCount(n: number): string {
+  const v = Math.max(0, Math.floor(Number(n) || 0));
+  if (v < 1000) return String(v);
+  if (v < 1_000_000) return `${(v / 1000).toFixed(1)}k`;
+  if (v < 1_000_000_000) {
+    const m = v / 1_000_000;
+    if (m >= 100) return `${Math.round(m)}M`;
+    if (m >= 10) return `${m.toFixed(1)}M`;
+    let text = `${m.toFixed(2)}M`;
+    if (text.endsWith("0M")) text = `${m.toFixed(1)}M`;
+    return text;
+  }
+  let b = `${(v / 1_000_000_000).toFixed(2)}B`;
+  b = b.replace(/\.?0+B$/, "B");
+  return b;
+}
+
 export type LiveProgress = {
   prompt_total?: number | null;
   prompt_processed?: number | null;
@@ -33,7 +51,7 @@ export function livePreviewTargetsStream(hint: string): boolean {
 export function formatWaitTickLine(step: number, elapsedSec: number, contextTokensEst = 0): string {
   const ctxNote =
     contextTokensEst > 0
-      ? ` · ctx ~${contextTokensEst >= 1000 ? `${(contextTokensEst / 1000).toFixed(1)}k` : contextTokensEst} tok`
+      ? ` · ctx ~${formatTokenCount(contextTokensEst)} tok`
       : "";
   return `Step ${step}: waiting for model · ${elapsedSec}s${ctxNote}`;
 }
@@ -82,13 +100,9 @@ export function formatSessionTokens(row: {
   uses_estimates: boolean;
 }): SessionTokenTotals {
   const tilde = row.uses_estimates ? "~" : "";
-  const fmt = (n: number) => {
-    if (n < 1000) return String(n);
-    return `${(n / 1000).toFixed(1)}k`;
-  };
   const label =
     row.llm_calls === 0
       ? "In 0 · Out 0"
-      : `In ${tilde}${fmt(row.prompt_in)} · Out ${tilde}${fmt(row.completion_out)} · ${row.llm_calls} call${row.llm_calls === 1 ? "" : "s"}`;
+      : `In ${tilde}${formatTokenCount(row.prompt_in)} · Out ${tilde}${formatTokenCount(row.completion_out)} · ${row.llm_calls} call${row.llm_calls === 1 ? "" : "s"}`;
   return { ...row, label };
 }
