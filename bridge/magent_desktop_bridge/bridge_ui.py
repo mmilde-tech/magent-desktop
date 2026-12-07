@@ -307,34 +307,42 @@ class ConfirmBroker:
     _pending: dict[str, threading.Event] = field(default_factory=dict)
     _results: dict[str, dict[str, Any]] = field(default_factory=dict)
     _send: Callable[[dict[str, Any]], None] | None = None
+    _last_request: dict[str, Any] | None = field(default=None, init=False)
 
     def attach_sender(self, send: Callable[[dict[str, Any]], None]) -> None:
         self._send = send
+        with self._lock:
+            if self._last_request and self._pending:
+                send(dict(self._last_request))
 
     def request(self, title: str, body: str, allow_always: bool) -> dict[str, Any]:
         if not self._send:
             return {"ok": False, "allow_always": False}
         req_id = uuid.uuid4().hex[:12]
         ev = threading.Event()
+        payload = {
+            "type": "confirm_request",
+            "id": req_id,
+            "title": title,
+            "body": body,
+            "allow_always": allow_always,
+        }
         with self._lock:
             self._pending[req_id] = ev
-        self._send(
-            {
-                "type": "confirm_request",
-                "id": req_id,
-                "title": title,
-                "body": body,
-                "allow_always": allow_always,
-            }
-        )
+            self._last_request = payload
+        self._send(payload)
         if not ev.wait(timeout=600):
             with self._lock:
                 self._pending.pop(req_id, None)
                 self._results.pop(req_id, None)
+                if self._last_request and self._last_request.get("id") == req_id:
+                    self._last_request = None
             return {"ok": False, "allow_always": False}
         with self._lock:
             result = self._results.pop(req_id, {"ok": False, "allow_always": False})
             self._pending.pop(req_id, None)
+            if self._last_request and self._last_request.get("id") == req_id:
+                self._last_request = None
         return result
 
     def resolve(self, req_id: str, ok: bool, allow_always: bool = False) -> bool:
@@ -343,6 +351,8 @@ class ConfirmBroker:
             if not ev:
                 return False
             self._results[req_id] = {"ok": ok, "allow_always": allow_always}
+            if self._last_request and self._last_request.get("id") == req_id:
+                self._last_request = None
             ev.set()
         return True
 

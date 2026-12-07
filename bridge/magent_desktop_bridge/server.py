@@ -115,6 +115,27 @@ class SessionHub:
             n += 1
         return n
 
+    def _wire_ui_to_session(self) -> None:
+        if not self.ui or not self.session:
+            return
+        session = self.session
+        self.ui.full_shell_auto_allow = session.full_shell_auto_allow
+        self.ui.token_totals_provider = lambda: (
+            self.session.token_totals if self.session else None
+        )
+        from magent_desktop_bridge.session_api import context_snapshot_for_session
+
+        hub = self
+
+        def _context_snap(prompt_est: int | None = None) -> Any:
+            if not hub.session:
+                return None
+            return context_snapshot_for_session(
+                hub.session, prompt_token_est=prompt_est
+            )
+
+        self.ui.context_snapshot_provider = _context_snap
+
     def bind_ws(self, ws: WebSocket, loop: asyncio.AbstractEventLoop) -> None:
         self._ws = ws
         self._emit_loop = loop
@@ -136,7 +157,14 @@ class SessionHub:
         def emit(msg: dict[str, Any]) -> None:
             _send(msg, block=False)
 
-        self.ui = make_ui(emit, self.broker)
+        if self.ui is None:
+            self.ui = make_ui(emit, self.broker)
+            self._wire_ui_to_session()
+        else:
+            self.ui.emit = emit
+
+        if self.session and self._emit_loop is not None:
+            asyncio.run_coroutine_threadsafe(self.push_session_state(), self._emit_loop)
 
     async def send(self, msg: dict[str, Any]) -> None:
         if self._ws:
@@ -187,23 +215,7 @@ class SessionHub:
         self.lm_online = lm_online
         # Desktop UI: verbose stream flushes huge tool-arg previews over WS; keep terminal default.
         session.stream_verbose = False
-        if self.ui:
-            self.ui.full_shell_auto_allow = session.full_shell_auto_allow
-            self.ui.token_totals_provider = lambda: (
-                self.session.token_totals if self.session else None
-            )
-            from magent_desktop_bridge.session_api import context_snapshot_for_session
-
-            hub = self
-
-            def _context_snap(prompt_est: int | None = None) -> Any:
-                if not hub.session:
-                    return None
-                return context_snapshot_for_session(
-                    hub.session, prompt_token_est=prompt_est
-                )
-
-            self.ui.context_snapshot_provider = _context_snap
+        self._wire_ui_to_session()
         for note in session.startup_notices:
             if self.ui:
                 self.ui.error(note)
@@ -369,6 +381,11 @@ def _session_rows_for_hub(hub: SessionHub) -> list[dict[str, str]]:
 
 async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
     mtype = msg.get("type")
+    if mtype == "sync":
+        if hub.session:
+            await hub.push_session_state()
+        return
+
     if mtype == "init":
         ws_path = Path(str(msg.get("workspace", ""))).expanduser()
         if not ws_path.is_dir():
@@ -495,6 +512,7 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
         if hub.ui and hasattr(hub.ui, "end_turn_activity"):
             hub.ui.end_turn_activity()
         await hub.send({"type": "event", "event": "cancelled"})
+        await hub.push_session_state()
         return
 
     if mtype in ("chat", "slash"):

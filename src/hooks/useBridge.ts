@@ -154,8 +154,13 @@ export function useBridge() {
   const [queueDepth, setQueueDepth] = useState(0);
   const [modelEngaged, setModelEngaged] = useState(false);
   const modelEngagedRef = useRef(false);
+  const readyRef = useRef<ReadyState | null>(null);
   const [bridgeError, setBridgeError] = useState<string | null>(null);
   const [lmError, setLmError] = useState<string | null>(null);
+
+  useEffect(() => {
+    readyRef.current = ready;
+  }, [ready]);
 
   const append = useCallback((item: ChatItem) => {
     setItems((prev) => [...prev, item]);
@@ -306,6 +311,8 @@ export function useBridge() {
         } else {
           setBridgeError(text);
         }
+        setBusy(false);
+        clearEphemeral();
         append({ kind: "error", text });
         return;
       }
@@ -391,6 +398,7 @@ export function useBridge() {
           clearEphemeral();
           setModelEngaged(false);
           modelEngagedRef.current = false;
+          setBusy(false);
         } else if (ev === "end_stream") {
           clearEphemeral();
         } else if (ev === "status" || ev === "activity_note") {
@@ -502,6 +510,9 @@ export function useBridge() {
       ws.onopen = () => {
         setConnected(true);
         setBridgeError(null);
+        if (readyRef.current) {
+          ws.send(JSON.stringify({ type: "sync" }));
+        }
         done(true);
       };
       ws.onclose = () => {
