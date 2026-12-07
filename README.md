@@ -77,6 +77,23 @@ cd E:\work\magent-desktop
 
 Output: **`release\`** — give that folder (or the `.exe`) to users.
 
+Build also archives older `release\*.exe` into **`release\archive\`** (local only) and refreshes **`.gitignore`** so Git tracks only the current installer.
+
+### Ship to GitHub (fully automated)
+
+From `magent-desktop`:
+
+| Command | What it does |
+|---------|----------------|
+| **`npm run release`** | Build installer → archive old exes → sync `.gitignore` → commit → push |
+| **`npm run release:build`** | Build only (no git) |
+| **`npm run release:publish`** | Require a built installer in `release\`; commit + push |
+| **`npm run publish:github`** | Push source/docs changes only (no new `.exe` required) |
+
+PowerShell equivalents: `.\scripts\Release-Desktop.ps1`, `.\scripts\Publish-GitHub.ps1`, `.\scripts\Publish-GitHub.ps1 -SourceOnly`.
+
+Temp/build artifacts and old installers stay on disk but are ignored via **`.gitignore`** (no manual cleanup before push).
+
 The installed app uses **`E:\work\magent`** for the agent core (`MAGENT_CORE_PATH`).
 
 **Do not run** `mAgent.exe` from inside `E:\work\magent-desktop\` — that folder is source only. Use the **Desktop shortcut** or **`E:\Program Files\magent-desktop\mAgent.exe`**.

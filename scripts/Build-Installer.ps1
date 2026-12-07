@@ -44,3 +44,7 @@ Write-Host "    Install mAgent Desktop.bat"
 Write-Host "    mAgent-Desktop-Setup-$Version.exe"
 Write-Host ""
 Write-Host "Or from repo root:  Install mAgent Desktop.bat"
+
+& (Join-Path $Root "scripts\Archive-Old-Installers.ps1")
+& (Join-Path $Root "scripts\Sync-Release-Gitignore.ps1")
+Write-Host "Git: npm run release:publish  (or npm run release for build + push)" -ForegroundColor DarkGray

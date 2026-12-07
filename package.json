@@ -13,7 +13,12 @@
     "generate:icon": "node scripts/build-icon.mjs",
     "pack": "npm run build:ui && npm run build:icon && electron-builder --win",
     "bootstrap-runtime": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/bootstrap-runtime.ps1",
-    "bridge": "python -m magent_desktop_bridge"
+    "bridge": "python -m magent_desktop_bridge",
+    "release:sync-gitignore": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Sync-Release-Gitignore.ps1",
+    "release:build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Build-Installer.ps1",
+    "release:publish": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Publish-GitHub.ps1",
+    "publish:github": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Publish-GitHub.ps1 -SourceOnly",
+    "release": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Release-Desktop.ps1"
   },
   "build": {
     "appId": "com.mmilde.magent.desktop",
