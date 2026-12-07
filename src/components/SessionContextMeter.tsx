@@ -69,9 +69,11 @@ function ContextMemoryRing({ percent, band }: { percent: number; band: ContextMe
 export function SessionStatsCluster({
   tokensLabel,
   context,
+  layout = "header",
 }: {
   tokensLabel: string;
   context: ContextMemory | null;
+  layout?: "header" | "sidebar";
 }) {
   const tooltip = context
     ? [
@@ -85,9 +87,14 @@ export function SessionStatsCluster({
         .join("\n")
     : "Context window fill (last model request)";
 
+  const sidebar = layout === "sidebar";
+
   return (
     <div
-      className="flex min-w-0 shrink-0 items-center gap-2 border-l border-border/40 pl-3"
+      className={cn(
+        "flex min-w-0 items-center gap-2",
+        sidebar ? "w-full px-1 pb-2" : "shrink-0 border-l border-border/40 pl-3",
+      )}
       title={tooltip}
     >
       {context ? (
@@ -95,18 +102,27 @@ export function SessionStatsCluster({
       ) : (
         <div className="h-[22px] w-[22px] shrink-0 rounded-full border border-border/40" />
       )}
-      <div className="flex min-w-0 flex-col leading-tight">
-        <span className="truncate text-sm tabular-nums text-muted-foreground">{tokensLabel}</span>
+      <div className="flex min-w-0 flex-1 flex-col leading-snug">
+        <span
+          className={cn(
+            "block truncate text-xs tabular-nums text-muted-foreground",
+            !sidebar && "text-sm",
+          )}
+        >
+          {tokensLabel}
+        </span>
         {context?.note ? (
           <span
             className={cn(
-              "truncate text-[10px] text-muted-foreground/90",
+              "block truncate text-xs text-muted-foreground/90",
               context.band === "high" && "text-amber-500/90",
               context.band === "full" && "text-red-400/90",
             )}
           >
             {context.head} · {context.note}
           </span>
+        ) : context?.head ? (
+          <span className="block truncate text-xs text-muted-foreground/90">{context.head}</span>
         ) : null}
       </div>
     </div>

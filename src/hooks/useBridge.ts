@@ -134,6 +134,7 @@ export type SettingsPayload = {
 
 export function useBridge() {
   const wsRef = useRef<WebSocket | null>(null);
+  const intentionalCloseRef = useRef(false);
   const streamBuf = useRef("");
   const initPendingRef = useRef<string | null>(null);
   const lastLiveActivityAt = useRef(0);
@@ -479,7 +480,15 @@ export function useBridge() {
   );
 
   const openSocket = useCallback(async (): Promise<boolean> => {
+    intentionalCloseRef.current = true;
     wsRef.current?.close();
+    intentionalCloseRef.current = false;
+
+    const bridgeUp = await window.magentDesktop.ensureBridge();
+    if (!bridgeUp) {
+      return false;
+    }
+
     const url = await window.magentDesktop.getBridgeUrl();
     return new Promise((resolve) => {
       const ws = new WebSocket(url);
@@ -496,8 +505,10 @@ export function useBridge() {
         done(true);
       };
       ws.onclose = () => {
-        setConnected(false);
-        setBusy(false);
+        if (!intentionalCloseRef.current) {
+          setConnected(false);
+          setBusy(false);
+        }
         done(false);
       };
       ws.onerror = () => done(false);
@@ -508,34 +519,56 @@ export function useBridge() {
           /* ignore */
         }
       };
-      setTimeout(() => done(false), 8000);
+      setTimeout(() => done(false), 12000);
     });
   }, [handleMessage]);
 
   useEffect(() => {
     let cancelled = false;
+    let attempt = 0;
+
+    const waitForSocketClose = (ws: WebSocket) =>
+      new Promise<void>((resolve) => {
+        if (ws.readyState === WebSocket.CLOSED) {
+          resolve();
+          return;
+        }
+        const onClose = () => {
+          ws.removeEventListener("close", onClose);
+          resolve();
+        };
+        ws.addEventListener("close", onClose);
+      });
 
     (async () => {
-      for (let attempt = 1; attempt <= 25 && !cancelled; attempt++) {
+      while (!cancelled) {
+        attempt += 1;
         if (attempt > 2) {
           setBridgeError("Connecting to local bridge…");
         }
         const ok = await openSocket();
-        if (ok || cancelled) {
-          if (ok) setBridgeError(null);
-          return;
+        if (cancelled) return;
+        if (ok) {
+          setBridgeError(null);
+          const ws = wsRef.current;
+          if (ws) await waitForSocketClose(ws);
+          if (cancelled) return;
+          setBridgeError("Reconnecting to local bridge…");
+          await new Promise((r) => setTimeout(r, 800));
+          continue;
+        }
+        if (attempt >= 20 && !cancelled) {
+          setBridgeError(
+            "Bridge connection failed — run scripts\\Repair-Desktop.ps1 in magent-desktop, then restart the app.",
+          );
         }
         await new Promise((r) => setTimeout(r, 1200));
-      }
-      if (!cancelled) {
-        setBridgeError(
-          "Bridge connection failed — run scripts\\setup.ps1 in magent-desktop, then restart the app.",
-        );
       }
     })();
 
     return () => {
       cancelled = true;
+      intentionalCloseRef.current = true;
       wsRef.current?.close();
     };
   }, [openSocket]);

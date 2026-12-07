@@ -13,13 +13,27 @@ $releaseDir = Join-Path $Root "release"
 $setupPath = Join-Path $releaseDir "mAgent-Desktop-Setup-$Version.exe"
 
 Write-Host "Building UI + installer v$Version ..." -ForegroundColor Cyan
-npm run pack
-if ($LASTEXITCODE -ne 0) { throw "pack failed" }
+npm run build:ui
+if ($LASTEXITCODE -ne 0) { throw "build:ui failed" }
+npm run build:icon
+if ($LASTEXITCODE -ne 0) { throw "build:icon failed" }
 
-$built = Get-ChildItem (Join-Path $Root "dist-release") -Filter "mAgent-Desktop-Setup*.exe" |
+$distOut = "dist-release"
+foreach ($candidate in @("dist-release", "dist-release-fresh")) {
+    Write-Host "electron-builder -> $candidate" -ForegroundColor DarkGray
+    npx electron-builder --win "-c.directories.output=$candidate"
+    if ($LASTEXITCODE -eq 0) {
+        $distOut = $candidate
+        break
+    }
+    if ($candidate -eq "dist-release-fresh") { throw "electron-builder failed" }
+    Write-Host "dist-release locked (close mAgent Desktop) — retrying in dist-release-fresh ..." -ForegroundColor Yellow
+}
+
+$built = Get-ChildItem (Join-Path $Root $distOut) -Filter "mAgent-Desktop-Setup*.exe" |
     Sort-Object LastWriteTime -Descending |
     Select-Object -First 1
-if (-not $built) { throw "No installer in dist-release" }
+if (-not $built) { throw "No installer in $distOut" }
 
 New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
 Copy-Item -LiteralPath $built.FullName -Destination $setupPath -Force

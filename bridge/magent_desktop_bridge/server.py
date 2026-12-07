@@ -642,7 +642,12 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
 
 
 def run_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> None:
+    import atexit
+
     import uvicorn
+    from core import llama_server
+
+    atexit.register(llama_server.shutdown_on_agent_exit)
 
     hub = SessionHub()
     app = create_app(hub)

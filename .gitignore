@@ -1,6 +1,7 @@
-node_modules/
+﻿node_modules/
 dist/
 dist-release/
+dist-release-fresh/
 dist-installer/
 dist-installer-fresh/
 bridge/.venv/
@@ -34,4 +35,4 @@ build/icon-bmp.ico
 # Installers: only current exe in git; exception line auto-updated by scripts/Sync-Release-Gitignore.ps1
 release/archive/
 release/mAgent-Desktop-Setup-*.exe
-!release/mAgent-Desktop-Setup-0.3.40.exe
+!release/mAgent-Desktop-Setup-0.3.42.exe

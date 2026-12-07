@@ -26,11 +26,17 @@ def context_snapshot_for_session(
     pe = prompt_token_est
     if pe is None:
         pe = int(getattr(session, "_last_prompt_token_est", 0) or 0) or None
+    tool_schemas = getattr(session, "_turn_tool_schemas", None)
+    if tool_schemas is None:
+        from core.tool_registry import openai_tool_schemas
+
+        tool_schemas = openai_tool_schemas(session.workspace)
     return snapshot_context_memory(
         session.messages,
         session.model_id,
         last_compact_at=float(getattr(session, "_last_context_compact_at", 0.0)),
         prompt_token_est=pe,
+        tool_schemas=tool_schemas,
     )
 
 

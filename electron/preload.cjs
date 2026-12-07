@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("magentDesktop", {
   pickWorkspace: () => ipcRenderer.invoke("pick-workspace"),
   pickImage: () => ipcRenderer.invoke("pick-image"),
+  ensureBridge: () => ipcRenderer.invoke("ensure-bridge"),
   getBridgeUrl: () => ipcRenderer.invoke("get-bridge-url"),
   getBridgeHttp: () => ipcRenderer.invoke("get-bridge-http"),
   openExternal: (url) => ipcRenderer.invoke("open-external", url),

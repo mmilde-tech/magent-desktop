@@ -32,6 +32,7 @@ import {
 import { ChatPromptInput } from "./components/ChatPromptInput";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./components/ui/resizable";
 import { Separator } from "./components/ui/separator";
+import { MaterialSymbol } from "./components/MaterialSymbol";
 import { Paperclip, Send, Square } from "lucide-react";
 
 const QUICK_ACTIONS = [
@@ -118,6 +119,12 @@ export default function App() {
   const [busyPromptText, setBusyPromptText] = useState<string | null>(null);
   const [showHome, setShowHome] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const bridgeConnecting = !connected && Boolean(bridgeError?.startsWith("Connecting"));
+  const bridgeStatusTitle = connected
+    ? "Bridge connected (local Python on port 18742)"
+    : bridgeConnecting
+      ? "Connecting to local bridge…"
+      : bridgeError || "Bridge offline — Python bridge not connected. Restart the app or run scripts\\Repair-Desktop.ps1.";
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [showFiles, setShowFiles] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -341,10 +348,12 @@ export default function App() {
               <span
                 className={cn(
                   "h-2 w-2 shrink-0 rounded-full ring-2 ring-card/80",
-                  connected ? "bg-emerald-500" : "bg-red-500",
+                  connected && "bg-emerald-500",
+                  bridgeConnecting && "animate-pulse bg-amber-500",
+                  !connected && !bridgeConnecting && "bg-red-500",
                 )}
-                title={connected ? "Bridge connected" : "Bridge offline"}
-                aria-label={connected ? "Bridge connected" : "Bridge offline"}
+                title={bridgeStatusTitle}
+                aria-label={connected ? "Bridge connected" : bridgeConnecting ? "Bridge connecting" : "Bridge offline"}
               />
               <Badge variant="secondary" className="max-w-[9rem] truncate text-[10px]" title={UI_BUILD_LABEL}>
                 {UI_BUILD_LABEL}
@@ -416,13 +425,35 @@ export default function App() {
           </ResizablePanel>
         </ResizablePanelGroup>
 
-        <div className="mt-2 shrink-0 space-y-1 border-t border-border/35 pt-2">
-          <Button variant="ghost" className="w-full justify-start text-muted-foreground" onClick={() => setPaletteOpen(true)}>
-            Commands · Ctrl+K
-          </Button>
-          <Button variant="ghost" className="w-full justify-start text-muted-foreground" onClick={() => setSettingsOpen(true)}>
-            Settings
-          </Button>
+        <div className="mt-2 shrink-0 border-t border-border/35 pt-2">
+          {ready ? (
+            <SessionStatsCluster
+              layout="sidebar"
+              tokensLabel={sessionTokens?.label ?? "In 0 · Out 0"}
+              context={contextMemory}
+            />
+          ) : null}
+          <div className="space-y-0.5">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-full justify-start gap-2 px-2 text-xs font-normal text-muted-foreground hover:text-foreground"
+              onClick={() => setPaletteOpen(true)}
+            >
+              <MaterialSymbol name="keyboard_command_key" className="!text-[1.125rem] text-muted-foreground" />
+              <span className="min-w-0 flex-1 truncate text-left">Commands</span>
+              <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground/70">Ctrl+K</span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-full justify-start gap-2 px-2 text-xs font-normal text-muted-foreground hover:text-foreground"
+              onClick={() => setSettingsOpen(true)}
+            >
+              <MaterialSymbol name="settings" className="!text-[1.125rem] text-muted-foreground" />
+              Settings
+            </Button>
+          </div>
         </div>
       </ResizablePanel>
 
@@ -441,12 +472,6 @@ export default function App() {
                 {ready?.workspace || workspace || "— pick folder —"}
               </span>
             </Button>
-            {ready && (
-              <SessionStatsCluster
-                tokensLabel={sessionTokens?.label ?? "In 0 · Out 0"}
-                context={contextMemory}
-              />
-            )}
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Button

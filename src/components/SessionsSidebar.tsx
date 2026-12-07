@@ -60,13 +60,13 @@ export function SessionsSidebar({
         <CollapsibleTrigger asChild>
           <Button
             variant="ghost"
-            className="h-8 w-full justify-between px-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground hover:text-foreground"
+            className="h-8 w-full justify-between px-2 text-xs font-medium uppercase tracking-wide text-muted-foreground hover:text-foreground"
           >
             <span className="flex items-center gap-1.5">
               Sessions
               <Badge
                 variant="outline"
-                className="h-5 min-w-5 shrink-0 justify-center border-border/40 px-1.5 py-0 text-[10px] font-medium leading-none tabular-nums normal-case tracking-normal"
+                className="h-5 min-w-5 shrink-0 justify-center border-border/40 px-1.5 py-0 text-xs font-medium leading-none tabular-nums normal-case tracking-normal"
               >
                 {projectSessions.length}
               </Badge>
@@ -79,7 +79,7 @@ export function SessionsSidebar({
             <Button
               type="button"
               variant="ghost"
-              className="mt-1 h-7 w-full justify-start px-1 text-xs font-normal text-muted-foreground hover:text-destructive"
+              className="mt-1 h-8 w-full justify-start px-2 text-xs font-normal text-muted-foreground hover:text-destructive"
               onClick={() => setConfirmDeleteAll(true)}
             >
               <Trash2 className="mr-1.5 h-3.5 w-3.5" />
@@ -100,13 +100,13 @@ export function SessionsSidebar({
                   <Button
                     variant="ghost"
                     className={cn(
-                      "h-auto min-w-0 flex-1 flex-col items-start gap-0.5 px-2 py-2 font-normal",
+                      "h-auto min-w-0 flex-1 flex-col items-start gap-0.5 px-2 py-1.5 text-xs font-normal",
                       active && "bg-accent/60",
                     )}
                     onClick={() => onOpenSession(s.workspace, s.id)}
                   >
-                    <span className="w-full truncate text-left text-sm">{s.title || s.id}</span>
-                    <span className="text-xs text-muted-foreground">{s.updated_at?.slice(0, 10) || ""}</span>
+                    <span className="w-full truncate text-left">{s.title || s.id}</span>
+                    <span className="text-[11px] text-muted-foreground">{s.updated_at?.slice(0, 10) || ""}</span>
                   </Button>
                   <Button
                     type="button"

@@ -260,6 +260,57 @@ function stopBridge() {
   }
 }
 
+function magentPythonEnv() {
+  loadDesktopEnv();
+  const py = bridgePython();
+  const core = magentCorePath();
+  const bridge = bridgeRoot();
+  return {
+    py,
+    env: {
+      ...process.env,
+      PYTHONUTF8: "1",
+      PYTHONPATH: [core, bridge, process.env.PYTHONPATH].filter(Boolean).join(path.delimiter),
+    },
+    cwd: bridge,
+  };
+}
+
+function runMagentPythonOneLiner(expr) {
+  const { py, env, cwd } = magentPythonEnv();
+  return new Promise((resolve) => {
+    if (py !== "python" && !fs.existsSync(py)) {
+      resolve();
+      return;
+    }
+    const child = spawn(py, ["-c", expr], {
+      env,
+      cwd,
+      windowsHide: true,
+      stdio: "ignore",
+    });
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      resolve();
+    };
+    child.on("exit", finish);
+    child.on("error", finish);
+    setTimeout(finish, 15000);
+  });
+}
+
+async function stopModelServers() {
+  const expr =
+    "from core.user_settings import load_and_apply; load_and_apply(); " +
+    "import config; config.refresh_vision_settings(); " +
+    "from core import llama_server; llama_server.shutdown_on_agent_exit()";
+  await runMagentPythonOneLiner(expr);
+}
+
+let shuttingDown = false;
+
 function installEditableContextMenu(wc, win) {
   wc.on("context-menu", (event, params) => {
     if (!params.isEditable) return;
@@ -386,8 +437,13 @@ app.whenReady().then(async () => {
 });
 
 app.on("window-all-closed", () => {
-  stopBridge();
-  if (process.platform !== "darwin") app.quit();
+  if (shuttingDown) return;
+  shuttingDown = true;
+  void (async () => {
+    await stopModelServers();
+    stopBridge();
+    if (process.platform !== "darwin") app.quit();
+  })();
 });
 
 ipcMain.handle("pick-workspace", async () => {
@@ -397,6 +453,13 @@ ipcMain.handle("pick-workspace", async () => {
   });
   if (result.canceled || !result.filePaths.length) return null;
   return result.filePaths[0];
+});
+
+ipcMain.handle("ensure-bridge", async () => {
+  if (!(await bridgeHealthOk())) {
+    startBridge();
+  }
+  return waitForBridge(20000);
 });
 
 ipcMain.handle("get-bridge-url", () => `ws://${BRIDGE_HOST}:${BRIDGE_PORT}/ws`);
