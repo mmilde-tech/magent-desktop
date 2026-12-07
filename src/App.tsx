@@ -1,0 +1,760 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ImperativePanelHandle } from "react-resizable-panels";
+import { ChatTranscript } from "./components/ChatTranscript";
+import { GentleProgressBar } from "./components/GentleProgressBar";
+import { EditorPane } from "./components/EditorPane";
+import { FileExplorer } from "./components/FileExplorer";
+import { MAgentWordmark } from "./components/MAgentWordmark";
+import { SessionStatsCluster } from "./components/SessionContextMeter";
+import { SessionsSidebar } from "./components/SessionsSidebar";
+import { SettingsPanel } from "./components/SettingsPanel";
+import { SetupBanner } from "./components/SetupBanner";
+import { ChipMenu } from "./components/ChipMenu";
+import { BusyPromptDialog } from "./components/BusyPromptDialog";
+import { SlashPalette, useSlashPaletteHotkey } from "./components/SlashPalette";
+import { useBridge } from "./hooks/useBridge";
+import { UI_BUILD_LABEL } from "./build-info";
+import { errorBannerHint } from "./lib/errors";
+import { promptReadPercent } from "./lib/liveTokens";
+import { cn } from "./lib/utils";
+import { Alert, AlertDescription, AlertTitle } from "./components/ui/alert";
+import { Badge } from "./components/ui/badge";
+import { Button } from "./components/ui/button";
+import { Card, CardDescription, CardHeader, CardTitle } from "./components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "./components/ui/dialog";
+import { ChatPromptInput } from "./components/ChatPromptInput";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./components/ui/resizable";
+import { Separator } from "./components/ui/separator";
+import { Paperclip, Send, Square } from "lucide-react";
+
+const QUICK_ACTIONS = [
+  {
+    title: "Summarize this folder",
+    subtitle: "What is in here and what stands out",
+    prompt: "Summarize this workspace: structure, tech stack, and anything notable.",
+  },
+  {
+    title: "Write code",
+    subtitle: "Build, fix, or explain a script",
+    prompt: "Help me implement a small change in this project.",
+  },
+  {
+    title: "Make a video",
+    subtitle: "Plan media or assets",
+    prompt: "Help me plan a short demo video for this project.",
+  },
+  {
+    title: "Plan a task",
+    subtitle: "Outline before editing",
+    prompt: "/plan What should we tackle first in this repo?",
+  },
+];
+
+const MODES = [
+  { id: "act", label: "Agent" },
+  { id: "ask", label: "Ask" },
+  { id: "plan", label: "Plan" },
+];
+
+const PERMS = [
+  { id: "read_only", label: "Read only" },
+  { id: "edit", label: "Edit" },
+  { id: "full", label: "Full" },
+];
+
+function shortModel(id: string) {
+  const tail = id.split("/").pop() || id;
+  return tail.length > 36 ? `${tail.slice(0, 33)}…` : tail;
+}
+
+export default function App() {
+  const bridge = useBridge();
+  const {
+    connected,
+    ready,
+    sessionState,
+    items,
+    liveStream,
+    liveActivity,
+    sessionTokens,
+    contextMemory,
+    sessions,
+    models,
+    settings,
+    confirm,
+    busy,
+    queueDepth,
+    modelLoadBarActive,
+    bridgeError,
+    lmError,
+    initWorkspace,
+    chat,
+    cancel,
+    respondConfirm,
+    refreshSessions,
+    loadSettings,
+    setSetting,
+    resetSettings,
+    refreshModels,
+    setModel,
+    setMode,
+    setPermission,
+    newSession,
+    attachImage,
+    clearAttachments,
+    deleteSession,
+    deleteAllSessions,
+  } = bridge;
+
+  const [workspace, setWorkspace] = useState("");
+  const [draft, setDraft] = useState("");
+  const [busyPromptText, setBusyPromptText] = useState<string | null>(null);
+  const [showHome, setShowHome] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [showFiles, setShowFiles] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editorFile, setEditorFile] = useState<string | null>(null);
+  const [incognitoNext, setIncognitoNext] = useState(false);
+  const lastSessionRequestRef = useRef("");
+  const [pendingMode, setPendingMode] = useState("act");
+  const [pendingPermission, setPendingPermission] = useState("edit");
+  const [pendingModel, setPendingModel] = useState("");
+  const logRef = useRef<HTMLDivElement>(null);
+  const editorPanelRef = useRef<ImperativePanelHandle>(null);
+  const filesPanelRef = useRef<ImperativePanelHandle>(null);
+
+  useSlashPaletteHotkey(() => setPaletteOpen(true));
+
+  const editorVisible = editorOpen && Boolean(editorFile);
+
+  useEffect(() => {
+    const panel = editorPanelRef.current;
+    if (!panel) return;
+    if (editorVisible) {
+      try {
+        panel.expand(40);
+      } catch {
+        /* panel mount race */
+      }
+    } else {
+      try {
+        panel.collapse();
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [editorVisible, editorFile]);
+
+  useEffect(() => {
+    const panel = filesPanelRef.current;
+    if (!panel) return;
+    if (showFiles) {
+      try {
+        panel.expand(38);
+      } catch {
+        /* mount race */
+      }
+    } else {
+      try {
+        panel.collapse();
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [showFiles]);
+
+  const mode = sessionState?.mode || pendingMode;
+  const permission =
+    mode === "ask"
+      ? sessionState?.permission_after_ask || pendingPermission
+      : sessionState?.permission || ready?.permission || pendingPermission;
+
+  const modelOptions = (models.length
+    ? models
+    : ready
+      ? [{ id: ready.model_id, loaded: true, current: true }]
+      : []
+  ).map((m) => ({
+    id: m.id,
+    label: shortModel(m.id),
+    hint: m.loaded ? "loaded" : undefined,
+  }));
+
+  const activeModelId = ready?.model_id || pendingModel || modelOptions[0]?.id || "";
+
+  const modelProgressPercent = useMemo(
+    () => (modelLoadBarActive ? promptReadPercent(liveActivity) : null),
+    [modelLoadBarActive, liveActivity],
+  );
+
+  useEffect(() => {
+    window.magentDesktop.defaultWorkspace().then((p) => setWorkspace(p));
+  }, []);
+
+  useEffect(() => {
+    if (connected) refreshModels();
+  }, [connected, refreshModels]);
+
+  useEffect(() => {
+    if (bridgeError && !ready) {
+      lastSessionRequestRef.current = "";
+    }
+  }, [bridgeError, ready]);
+
+  useEffect(() => {
+    logRef.current && (logRef.current.scrollTop = logRef.current.scrollHeight);
+  }, [items, liveStream, busy]);
+
+  const clearEditor = useCallback(() => {
+    setEditorOpen(false);
+    setEditorFile(null);
+  }, []);
+
+  const normWorkspace = useCallback(
+    (p: string) => p.replace(/\\/g, "/").toLowerCase(),
+    [],
+  );
+
+  const startSession = useCallback(
+    (ws: string, resume?: string, incognito = incognitoNext) => {
+      if (!ws) return;
+      lastSessionRequestRef.current = normWorkspace(ws);
+      initWorkspace(ws, resume, incognito, {
+        model: pendingModel || undefined,
+        mode: pendingMode,
+        permission: pendingPermission,
+      });
+      setShowHome(false);
+      if (!incognito) refreshSessions();
+    },
+    [initWorkspace, refreshSessions, incognitoNext, pendingModel, pendingMode, pendingPermission, normWorkspace],
+  );
+
+  const pickFolder = useCallback(async () => {
+    const path = await window.magentDesktop.pickWorkspace();
+    if (!path) return;
+    setWorkspace(path);
+    if (!connected) return;
+    const live = ready?.workspace ? normWorkspace(ready.workspace) : "";
+    if (live && normWorkspace(path) === live) return;
+    clearEditor();
+    startSession(path);
+    setShowHome(true);
+    setDraft("");
+  }, [connected, ready?.workspace, normWorkspace, clearEditor, startSession]);
+
+  useEffect(() => {
+    if (ready?.workspace) {
+      lastSessionRequestRef.current = normWorkspace(ready.workspace);
+      refreshSessions();
+    }
+  }, [ready?.workspace, refreshSessions, normWorkspace]);
+
+  useEffect(() => {
+    if (!connected || !workspace.trim() || ready) return;
+    const want = normWorkspace(workspace);
+    const live = ready?.workspace ? normWorkspace(ready.workspace) : "";
+    if (live === want) return;
+    if (lastSessionRequestRef.current === want) return;
+    startSession(workspace);
+  }, [connected, workspace, ready, normWorkspace, startSession]);
+
+  const openFile = (path: string) => {
+    setEditorFile(path);
+    setEditorOpen(true);
+  };
+
+  const submitDraft = useCallback(() => {
+    const text = draft.trim();
+    if (!text && ready) return;
+    if (!ready) {
+      startSession(workspace);
+      if (text) {
+        setTimeout(() => chat(draft), 400);
+        setDraft("");
+      }
+      return;
+    }
+    if (busy) {
+      setBusyPromptText(text);
+      setDraft("");
+      return;
+    }
+    setShowHome(false);
+    chat(draft);
+    setDraft("");
+  }, [busy, draft, ready, workspace, startSession, chat]);
+
+  const MAX_QUEUED_PROMPTS = 3;
+
+  const closeBusyPrompt = useCallback(() => setBusyPromptText(null), []);
+
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    submitDraft();
+  };
+
+  const runQuickAction = (prompt: string) => {
+    setDraft(prompt);
+    if (!ready) {
+      startSession(workspace);
+      setTimeout(() => chat(prompt), 500);
+    } else {
+      chat(prompt);
+    }
+    setShowHome(false);
+    setDraft("");
+  };
+
+  const onPickImage = async () => {
+    const path = await window.magentDesktop.pickImage();
+    if (path) {
+      if (!ready) startSession(workspace);
+      setTimeout(() => attachImage(path), ready ? 0 : 400);
+    }
+  };
+
+  return (
+    <ResizablePanelGroup
+      direction="horizontal"
+      autoSaveId="magent-desktop-columns"
+      className="h-screen w-full overflow-hidden bg-background text-foreground"
+    >
+      <ResizablePanel
+        defaultSize={17}
+        minSize={12}
+        maxSize={32}
+        className="flex min-h-0 min-w-0 flex-col border-r border-border/35 bg-card/40 px-3 pb-3 pt-0"
+      >
+        <div className="flex shrink-0 flex-col">
+          <div className="flex h-11 items-center gap-2 px-1">
+            <MAgentWordmark size="md" />
+            <div className="ml-auto flex min-w-0 items-center gap-1.5">
+              <span
+                className={cn(
+                  "h-2 w-2 shrink-0 rounded-full ring-2 ring-card/80",
+                  connected ? "bg-emerald-500" : "bg-red-500",
+                )}
+                title={connected ? "Bridge connected" : "Bridge offline"}
+                aria-label={connected ? "Bridge connected" : "Bridge offline"}
+              />
+              <Badge variant="secondary" className="max-w-[9rem] truncate text-[10px]" title={UI_BUILD_LABEL}>
+                {UI_BUILD_LABEL}
+              </Badge>
+            </div>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mb-3 mt-4 h-8 w-full border-border/35 bg-transparent px-2.5 text-xs font-normal text-muted-foreground shadow-none hover:bg-muted/35 hover:text-foreground"
+            onClick={() => {
+              if (ready) newSession();
+              setShowHome(true);
+              setDraft("");
+            }}
+          >
+            New chat
+          </Button>
+          <Separator className="bg-border/40" />
+        </div>
+
+        <ResizablePanelGroup
+          direction="vertical"
+          autoSaveId="magent-desktop-sidebar-split"
+          className="mt-2 min-h-0 flex-1"
+        >
+          <ResizablePanel defaultSize={58} minSize={22} className="flex min-h-0 flex-col">
+            <SessionsSidebar
+              sessions={sessions}
+              ready={ready}
+              workspaceFilter={ready?.workspace || ""}
+              onOpenSession={(ws, id) => {
+                setWorkspace(ws);
+                clearEditor();
+                startSession(ws, id);
+                setShowHome(false);
+              }}
+              onDeleteSession={(id) => {
+                deleteSession(id);
+                if (ready?.session_id === id) {
+                  setShowHome(true);
+                  setDraft("");
+                }
+              }}
+              onDeleteAllSessions={() => {
+                if (ready?.workspace) deleteAllSessions(ready.workspace);
+                setShowHome(true);
+                setDraft("");
+              }}
+            />
+          </ResizablePanel>
+          {showFiles ? <ResizableHandle withHandle axis="horizontal" /> : null}
+          <ResizablePanel
+            ref={filesPanelRef}
+            defaultSize={0}
+            minSize={18}
+            maxSize={72}
+            collapsible
+            collapsedSize={0}
+            className="flex min-h-0 flex-col"
+          >
+            {showFiles ? (
+              <FileExplorer
+                ready={!!ready?.workspace}
+                workspace={ready?.workspace || ""}
+                onOpenFile={openFile}
+              />
+            ) : null}
+          </ResizablePanel>
+        </ResizablePanelGroup>
+
+        <div className="mt-2 shrink-0 space-y-1 border-t border-border/35 pt-2">
+          <Button variant="ghost" className="w-full justify-start text-muted-foreground" onClick={() => setPaletteOpen(true)}>
+            Commands · Ctrl+K
+          </Button>
+          <Button variant="ghost" className="w-full justify-start text-muted-foreground" onClick={() => setSettingsOpen(true)}>
+            Settings
+          </Button>
+        </div>
+      </ResizablePanel>
+
+      <ResizableHandle withHandle />
+
+      <ResizablePanel defaultSize={83} minSize={45} className="flex min-h-0 min-w-0 flex-col">
+        <header className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border/35 px-4">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <Button
+              variant="link"
+              className="h-11 min-h-0 min-w-0 max-w-[min(38vw,20rem)] justify-start px-0 text-sm leading-none text-muted-foreground"
+              onClick={pickFolder}
+            >
+              Working in{" "}
+              <span className="ml-1 truncate font-medium text-foreground">
+                {ready?.workspace || workspace || "— pick folder —"}
+              </span>
+            </Button>
+            {ready && (
+              <SessionStatsCluster
+                tokensLabel={sessionTokens?.label ?? "In 0 · Out 0"}
+                context={contextMemory}
+              />
+            )}
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <Button
+              variant={incognitoNext || sessionState?.incognito ? "secondary" : "outline"}
+              size="sm"
+              title="Next session won't be saved to disk"
+              onClick={() => setIncognitoNext((v) => !v)}
+            >
+              Incognito {sessionState?.incognito ? "on" : incognitoNext ? "next" : ""}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!ready}
+              onClick={() => setShowFiles((v) => !v)}
+            >
+              {showFiles ? "Hide files" : "Files"}
+            </Button>
+          </div>
+        </header>
+
+        <GentleProgressBar active={modelLoadBarActive} percent={modelProgressPercent} />
+
+        <SetupBanner />
+
+        {!ready && (lmError || bridgeError) && (
+          <Alert
+            variant={
+              bridgeError &&
+              !lmError &&
+              (bridgeError.startsWith("Connecting") || bridgeError.startsWith("Cannot reach"))
+                ? "warning"
+                : "destructive"
+            }
+            className="mx-6 mt-4"
+          >
+            <AlertTitle>
+              {lmError && connected ? "Model server not reachable" : "Connection issue"}
+            </AlertTitle>
+            <AlertDescription>
+              <p className="font-mono text-xs">{lmError || bridgeError}</p>
+              <p className="mt-2 text-sm">{errorBannerHint(lmError || bridgeError || "", connected)}</p>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <ResizablePanelGroup
+          direction="horizontal"
+          autoSaveId="magent-desktop-editor-chat"
+          className="min-h-0 flex-1 overflow-hidden"
+        >
+          <ResizablePanel
+            ref={editorPanelRef}
+            defaultSize={0}
+            minSize={22}
+            maxSize={72}
+            collapsible
+            collapsedSize={0}
+            className="flex min-h-0 min-w-0 flex-col"
+          >
+            {editorFile ? (
+              <EditorPane
+                open={editorOpen}
+                filePath={editorFile}
+                workspace={ready?.workspace || ""}
+                onClose={clearEditor}
+              />
+            ) : null}
+          </ResizablePanel>
+
+          {editorVisible ? <ResizableHandle withHandle /> : null}
+
+          <ResizablePanel defaultSize={100} minSize={28} className="flex min-h-0 min-w-0 flex-col overflow-hidden">
+            {showHome && items.length === 0 && (
+              <div className="mx-auto w-full max-w-2xl shrink-0 px-6 py-10 text-center">
+                <h1 className="text-2xl font-semibold tracking-tight">What should we work on?</h1>
+                <p className="mt-2 text-muted-foreground">
+                  Local coding agent — same core as terminal <code className="text-sm">magent</code>.
+                </p>
+                {!ready && (
+                  <p className="mt-3 text-sm text-muted-foreground">
+                    Choose a{" "}
+                    <Button variant="link" className="h-auto p-0" onClick={pickFolder}>
+                      project folder
+                    </Button>{" "}
+                    above, then send a message.
+                  </p>
+                )}
+                <div className="mt-8 grid gap-3 sm:grid-cols-2">
+                  {QUICK_ACTIONS.map((card) => (
+                    <Card
+                      key={card.title}
+                      className="cursor-pointer border-border/35 text-left shadow-none transition-colors hover:bg-accent/40"
+                      onClick={() => runQuickAction(card.prompt)}
+                    >
+                      <CardHeader className="p-4">
+                        <CardTitle className="text-base">{card.title}</CardTitle>
+                        <CardDescription>{card.subtitle}</CardDescription>
+                      </CardHeader>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="scrollbar-shadcn min-h-0 w-full flex-1 overflow-y-auto px-6 pb-24 pt-4" ref={logRef}>
+              {ready && (ready.resumed || ready.priorLlmMessages > 0) && (
+                <Alert className="mb-4 border-border/45 bg-muted/25">
+                  <AlertTitle>Continuing a saved session</AlertTitle>
+                  <AlertDescription className="text-sm text-muted-foreground">
+                    {items.length === 0 ? (
+                      <>
+                        Model context has {ready.priorLlmMessages} saved message(s), but this log only replays
+                        user/assistant text and tool labels — not full tool output. Send a short follow-up
+                        (e.g. “continue where we left off”) or pick another session in the sidebar.
+                      </>
+                    ) : (
+                      <>
+                        The agent still has earlier messages in context (not only what you type next). For a
+                        clean task, click{" "}
+                        <Button
+                          type="button"
+                          variant="link"
+                          className="h-auto p-0 text-foreground"
+                          onClick={() => {
+                            newSession();
+                            setShowHome(true);
+                          }}
+                        >
+                          New chat
+                        </Button>{" "}
+                        before your prompt.
+                      </>
+                    )}
+                  </AlertDescription>
+                </Alert>
+              )}
+              <ChatTranscript
+                items={items}
+                liveStream={liveStream}
+                liveActivity={liveActivity}
+                busy={busy}
+              />
+            </div>
+          </ResizablePanel>
+        </ResizablePanelGroup>
+
+        <Dialog open={!!confirm} onOpenChange={(open) => !open && respondConfirm(false)}>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle>{confirm?.title}</DialogTitle>
+              <DialogDescription asChild>
+                <pre className="mt-2 max-h-[40vh] overflow-auto whitespace-pre-wrap rounded-md border border-border bg-muted/40 p-3 font-mono text-xs text-foreground">
+                  {confirm?.body}
+                </pre>
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="gap-2 sm:gap-0">
+              <Button variant="outline" onClick={() => respondConfirm(false)}>
+                Deny
+              </Button>
+              {confirm?.allow_always && (
+                <Button variant="secondary" onClick={() => respondConfirm(true, true)}>
+                  Allow always
+                </Button>
+              )}
+              <Button onClick={() => respondConfirm(true)}>Allow</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <footer className="shrink-0 border-t border-border/35 bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+          <div className="flex w-full flex-wrap items-center gap-2 pb-2">
+            <ChipMenu
+              value={mode}
+              options={MODES}
+              disabled={!connected}
+              title="PLAN = outline only, ASK = read-only tools, Agent = full tools"
+              onChange={(id) => (ready ? setMode(id) : setPendingMode(id))}
+            />
+            <ChipMenu
+              value={permission}
+              options={PERMS}
+              disabled={!connected}
+              title={
+                mode === "ask"
+                  ? "Access level when you switch back to Agent mode"
+                  : "Disk access: read only, edit files, or full shell"
+              }
+              onChange={(id) => (ready ? setPermission(id) : setPendingPermission(id))}
+            />
+            <ChipMenu
+              className="model-select"
+              value={activeModelId}
+              options={modelOptions}
+              placeholder={connected ? "No models — start llama-server" : "Bridge offline"}
+              disabled={!connected || modelOptions.length === 0}
+              title="Chat model on llama-server / LM Studio"
+              onOpen={() => refreshModels()}
+              onChange={(id) => (ready ? setModel(id) : setPendingModel(id))}
+            />
+            {sessionState && sessionState.pending_images.length > 0 && (
+              <Badge variant="secondary" className="gap-2">
+                {sessionState.pending_images.length} image(s)
+                <button type="button" className="text-muted-foreground hover:text-foreground" onClick={clearAttachments}>
+                  ×
+                </button>
+              </Badge>
+            )}
+          </div>
+          <form
+            className="flex w-full items-end gap-2 rounded-xl border border-border/40 bg-card/50 px-2 py-1.5 shadow-none"
+            onSubmit={onSubmit}
+          >
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="mb-0.5 shrink-0"
+              title="Attach image"
+              disabled={!connected}
+              onClick={onPickImage}
+            >
+              <Paperclip className="h-4 w-4" />
+            </Button>
+            <ChatPromptInput
+              className="flex-1"
+              placeholder={ready ? "Ask mAgent… (Shift+Enter for new line)" : "Pick a folder, then ask mAgent…"}
+              value={draft}
+              disabled={!connected}
+              onChange={setDraft}
+              onSubmit={submitDraft}
+            />
+            {busy ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="icon"
+                className="mb-0.5 shrink-0 border border-destructive/30 bg-destructive/15 text-destructive hover:bg-destructive/25"
+                onClick={cancel}
+                aria-label="Stop"
+                title="Stop turn"
+              >
+                <Square className="h-4 w-4 fill-current" />
+              </Button>
+            ) : null}
+            <Button
+              type="submit"
+              variant="secondary"
+              size="icon"
+              className="mb-0.5 shrink-0 bg-primary text-primary-foreground hover:bg-[hsl(40,10%,90%)]"
+              disabled={!connected || (!draft.trim() && !!ready)}
+              aria-label={busy ? "Send while busy" : "Send"}
+              title={busy ? "Queue or interrupt (Enter)" : "Send (Enter)"}
+            >
+              <Send className="h-4 w-4" />
+            </Button>
+            {queueDepth > 0 ? (
+              <Badge variant="outline" className="mb-0.5 shrink-0 text-[10px] tabular-nums">
+                {queueDepth} queued
+              </Badge>
+            ) : null}
+          </form>
+        </footer>
+      </ResizablePanel>
+
+      <SettingsPanel
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        settings={settings}
+        onLoad={loadSettings}
+        onSet={setSetting}
+        onReset={resetSettings}
+      />
+
+      <SlashPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onPick={(cmd) => {
+          setDraft(cmd);
+          if (ready && !busy) chat(cmd);
+        }}
+      />
+
+      <BusyPromptDialog
+        open={Boolean(busyPromptText)}
+        preview={busyPromptText || ""}
+        queueEnabled={queueDepth < MAX_QUEUED_PROMPTS}
+        onClose={() => {
+          if (busyPromptText) setDraft(busyPromptText);
+          closeBusyPrompt();
+        }}
+        onRunNow={() => {
+          const t = busyPromptText;
+          closeBusyPrompt();
+          if (t) {
+            setShowHome(false);
+            chat(t, { interrupt: true });
+          }
+        }}
+        onQueue={() => {
+          const t = busyPromptText;
+          closeBusyPrompt();
+          if (t) {
+            setShowHome(false);
+            chat(t, { queue: true });
+          }
+        }}
+      />
+    </ResizablePanelGroup>
+  );
+}

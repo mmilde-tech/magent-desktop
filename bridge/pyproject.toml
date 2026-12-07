@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "magent-desktop-bridge"
+version = "0.1.0"
+description = "WebSocket bridge from mAgent Desktop UI to mAgent core"
+requires-python = ">=3.11"
+dependencies = [
+    "uvicorn[standard]>=0.30,<1",
+    "fastapi>=0.115,<1",
+    "websockets>=13,<16",
+]
+# mAgent core: add repo root to PYTHONPATH (see scripts/setup.ps1) — not a pip dep, so core updates stay live.
+
+[project.scripts]
+magent-desktop-bridge = "magent_desktop_bridge.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["magent_desktop_bridge*"]

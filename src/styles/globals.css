@@ -1,0 +1,180 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 240 6% 6%;
+    --foreground: 240 5% 96%;
+    --card: 240 5% 9%;
+    --card-foreground: 240 5% 96%;
+    --muted: 240 4% 16%;
+    --muted-foreground: 240 5% 65%;
+    --border: 240 4% 18%;
+    --input: 240 4% 20%;
+    --primary: 40 10% 86%;
+    --primary-foreground: 240 8% 12%;
+    --accent: 240 4% 14%;
+    --accent-foreground: 240 5% 96%;
+    --destructive: 0 62% 45%;
+    --destructive-foreground: 0 0% 98%;
+    --ring: 40 8% 70%;
+    --radius: 0.75rem;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font);
+  }
+}
+
+/* Shadcn-style scrollbars (thin, rounded; not default Windows chrome) */
+@layer utilities {
+  .scrollbar-shadcn {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border) / 0.35) transparent;
+  }
+
+  .scrollbar-shadcn::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  .scrollbar-shadcn::-webkit-scrollbar-track {
+    background: transparent;
+    margin: 4px 0;
+  }
+
+  .scrollbar-shadcn::-webkit-scrollbar-thumb {
+    background: hsl(var(--border) / 0.45);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .scrollbar-shadcn::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.35);
+    background-clip: padding-box;
+  }
+
+  .scrollbar-shadcn::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  /* Running highlight — clipped to text (grid-stacked duplicate layers) */
+  .shimmer-clip {
+    display: inline-grid;
+    vertical-align: top;
+    width: fit-content;
+    max-width: 100%;
+    isolation: isolate;
+  }
+
+  .shimmer-clip-base,
+  .shimmer-clip-glow {
+    grid-area: 1 / 1;
+  }
+
+  .shimmer-clip-base {
+    color: hsl(var(--foreground) / 0.45);
+  }
+
+  .shimmer-clip-glow {
+    color: transparent;
+    background-image: linear-gradient(
+      90deg,
+      hsl(var(--foreground) / 0) 0%,
+      hsl(var(--foreground) / 0) 40%,
+      hsl(var(--foreground) / 0.55) 48%,
+      hsl(var(--foreground) / 0.95) 50%,
+      hsl(var(--foreground) / 0.55) 52%,
+      hsl(var(--foreground) / 0) 60%,
+      hsl(var(--foreground) / 0) 100%
+    );
+    background-size: 200% 100%;
+    background-position: 150% 50%;
+    background-repeat: repeat-x;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer-clip-move 2.4s linear infinite;
+    will-change: background-position;
+    pointer-events: none;
+  }
+
+  @keyframes shimmer-clip-move {
+    0% {
+      background-position: 150% 50%;
+    }
+    100% {
+      background-position: -50% 50%;
+    }
+  }
+
+  .live-stream-busy {
+    border-left-color: hsl(var(--border) / 0.85);
+  }
+
+  .magent-progress-bar {
+    position: relative;
+    height: 2px;
+    width: 100%;
+    flex-shrink: 0;
+    overflow: hidden;
+    background: hsl(var(--border) / 0.35);
+  }
+
+  .magent-progress-indeterminate {
+    position: absolute;
+    inset: 0;
+    width: 38%;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      hsl(var(--foreground) / 0.22),
+      hsl(var(--foreground) / 0.42),
+      hsl(var(--foreground) / 0.22),
+      transparent
+    );
+    animation: magent-progress-sweep 2.2s ease-in-out infinite;
+  }
+
+  .magent-progress-fill {
+    height: 100%;
+    border-radius: 0 1px 1px 0;
+    background: linear-gradient(
+      90deg,
+      hsl(var(--foreground) / 0.25),
+      hsl(var(--foreground) / 0.5)
+    );
+    transition: width 0.35s ease-out;
+  }
+
+  @keyframes magent-progress-sweep {
+    0% {
+      transform: translateX(-120%);
+    }
+    100% {
+      transform: translateX(320%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .magent-progress-indeterminate {
+      animation: none;
+      width: 100%;
+      opacity: 0.35;
+      background: hsl(var(--foreground) / 0.2);
+    }
+    .magent-progress-fill {
+      transition: none;
+    }
+    .shimmer-clip-glow {
+      animation: none;
+      display: none;
+    }
+    .shimmer-clip-base {
+      color: hsl(var(--foreground) / 0.9);
+    }
+  }
+}

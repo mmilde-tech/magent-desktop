@@ -1,0 +1,125 @@
+# mAgent Desktop
+
+Installable **desktop shell** for [mAgent](https://github.com/mmilde-tech/magent) — same agent core as the terminal / Textual edition, separate UI project.
+
+**Setup guide (HTML):** open [`SETUP_GUIDE.html`](SETUP_GUIDE.html) in a browser (or double-click [`OPEN_SETUP_GUIDE.bat`](OPEN_SETUP_GUIDE.bat)). Regenerate embedded docs: `python scripts/embed_setup_guide_docs.py`.
+
+| You want… | Use… |
+|-----------|------|
+| **Terminal mAgent (CLI)** | `magent` in PowerShell / Windows Terminal — repo [magent](https://github.com/mmilde-tech/magent) |
+| **mAgent Desktop (window)** | Start menu **mAgent Desktop** or `E:\Program Files\magent-desktop\mAgent.exe` — repo [magent-desktop](https://github.com/mmilde-tech/magent-desktop) |
+
+Installing Desktop does **not** install or replace terminal mAgent. See **[docs/INSTALL-WINDOWS.md](docs/INSTALL-WINDOWS.md)**.
+
+## Layout
+
+```
+E:\work\
+  magent\                      ← core source (terminal `magent` — do not mix with Desktop)
+  magent-desktop\              ← Desktop **source**: build installer here only
+
+E:\Program Files\magent-desktop\   ← **installed app** (mAgent.exe) — run this day to day
+```
+
+Place `magent-desktop` **next to** your `magent` clone. The installer still uses `E:\work\magent\.venv` for Python (see `.env.desktop.local` baked into the install).
+
+Core updates: `git pull` or edit in `magent`, then **restart mAgent Desktop** — core is loaded live via **PYTHONPATH** (not copied). See [docs/CORE_SYNC.md](docs/CORE_SYNC.md).
+
+The UI uses **Shadcn UI** (Tailwind + Radix): collapsible tool/diff panels, custom scrollbars.
+
+**App icon:** white circle + bold **m** (matches the product logo). Regenerate: `npm run generate:icon` (needs Pillow in `..\magent\.venv` or `pip install Pillow`).
+
+Setup reuses `magent\.venv` when it exists and only adds `fastapi` / `uvicorn` for the bridge.
+
+Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+
+## Setup (Windows)
+
+```powershell
+cd E:\work\magent-desktop
+.\scripts\setup.ps1
+```
+
+Requires **Python 3.11+**, **Node.js**, and a working **mAgent** env (llama-server or LM Studio) — same as terminal mAgent.
+
+## Run without a terminal
+
+`npm` only works inside **`E:\work\magent-desktop`** — not from `C:\Users\mmild`.
+
+**Desktop shortcut (dev folder)**  
+Double-click **`Launch-mAgent-Desktop.cmd`**, or run once:
+
+```powershell
+cd E:\work\magent-desktop
+.\scripts\Create-Desktop-Shortcut.ps1
+```
+
+That adds **mAgent Desktop** on your Desktop (no PowerShell window).
+
+### Install Desktop (end users — **no commands**)
+
+Double-click from the repo:
+
+- **`Install mAgent Desktop.bat`** (in repo root), or  
+- **`release\Install mAgent Desktop.bat`**, or  
+- **`release\mAgent-Desktop-Setup-<version>.exe`**
+
+Standard Windows wizard → Start menu **mAgent Desktop**. To **update**, run the newer `.exe` again.
+
+**Uninstall:** Settings → Apps → **mAgent Desktop**.
+
+### Build the setup `.exe` (developers only)
+
+```powershell
+cd E:\work\magent-desktop
+.\scripts\Build-Installer.ps1
+```
+
+Output: **`release\`** — give that folder (or the `.exe`) to users.
+
+The installed app uses **`E:\work\magent`** for the agent core (`MAGENT_CORE_PATH`).
+
+**Do not run** `mAgent.exe` from inside `E:\work\magent-desktop\` — that folder is source only. Use the **Desktop shortcut** or **`E:\Program Files\magent-desktop\mAgent.exe`**.
+
+If you see `spawn ... python.exe ENOENT`, run:
+
+```powershell
+cd E:\work\magent-desktop
+.\scripts\Repair-Desktop.ps1
+```
+
+## Run in development (hot reload)
+
+```powershell
+cd E:\work\magent-desktop
+npm run dev
+```
+
+## Desktop features (v0.3)
+
+- **Ctrl+K command palette** — searchable slash commands (insert or run)
+- **Incognito** — session id `priv-*`, no session JSON / project memory writes
+- **Files + Monaco** — workspace tree and read-only file peek
+- **`npm run bootstrap-runtime`** — optional embeddable Python before `npm run pack`
+
+## Desktop features (v0.2)
+
+- **Agent / Ask / Plan** and **Read only / Edit / Full** selectors (same as `/act`, `/ask`, `/plan`, `/permissions`)
+- **Model picker** (lists models from llama-server / LM Studio)
+- **Image attach** (+ button) for vision turns
+- **Markdown** chat rendering and live streaming text
+- **Settings** sidebar entry:
+  - **Essential** — common safety and UI toggles
+  - **Advanced** — full `SETTING_REGISTRY` (trust gates, web smoke, LLM)
+  - **Paths & server** — read-only `MAGENT_*` paths from your environment
+- Persists to `.local-agent/ui_settings.json` (shared with terminal mAgent)
+
+## Safety
+
+- No files under `magent/` are required for Desktop to work.
+- Desktop never replaces the `magent` CLI entry point.
+- Shared state (sessions, `.local-agent`) uses the same paths as terminal mAgent — avoid running both UIs on the **same session id** at once.
+
+## License
+
+Same terms as mAgent — see `../magent/LICENSE`.

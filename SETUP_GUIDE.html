@@ -1,0 +1,472 @@
+<!--
+  Copyright (c) 2026 M.Milde <m.milde@gmail.com>
+  mAgent Desktop — See LICENSE (same terms as mAgent core).
+-->
+
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+
+<meta name="description" content="mAgent Desktop setup: install the Windows app, connect to local mAgent core and llama-server, daily use and troubleshooting.">
+
+<title>mAgent Desktop — Setup Guide</title>
+<link rel="icon" href="magent.png" type="image/png">
+<meta property="og:image" content="magent.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:ital,wght@0,400;0,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/guide.css">
+
+
+</head>
+
+<body>
+  <div class="atmosphere" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="page">
+
+<a class="skip" href="#main-content">Skip to content</a>
+
+<div class="topbar" role="banner">
+  <a class="topbar-brand" href="#" aria-label="mAgent Desktop home">
+    <img src="magent.png" alt="mAgent" class="topbar-logo" width="112" height="30" decoding="async">
+    <span class="muted" style="margin-left:0.5rem;font-size:0.85rem;">Desktop</span>
+  </a>
+  <button type="button" class="toc-toggle" id="toc-toggle" aria-expanded="false" aria-controls="toc-panel">Sections</button>
+</div>
+
+<div class="toc-backdrop" id="toc-backdrop" hidden></div>
+
+<header class="hero">
+  <p class="hero-kicker">Setup · installer · shared mAgent core</p>
+  <img src="magent.png" alt="" class="hero-logo" width="200" height="54" decoding="async">
+  <h1 class="sr-only">mAgent Desktop Setup Guide</h1>
+
+  <p class="lead">Installable <strong>window app</strong> for the same local agent as terminal <code>magent</code> — <strong>Qwen Coder</strong> on llama-server, tools, trust gates, no cloud. Start with <a href="#prerequisites"><strong>Prerequisites</strong></a>, then <a href="#install"><strong>Install</strong></a>. Model setup lives in the <a href="https://github.com/mmilde-tech/magent/blob/main/SETUP_GUIDE.html" target="_blank" rel="noopener">mAgent setup guide</a>.</p>
+
+  <div class="flow" aria-label="Desktop pipeline">
+
+    <span>Your task</span><b>→</b>
+
+    <span>Desktop UI</span><b>→</b>
+
+    <span>Bridge</span><b>→</b>
+
+    <span>mAgent core</span><b>→</b>
+
+    <span>Your files</span>
+
+  </div>
+
+  <p class="guide-edition">Open in a browser · Ctrl+F5 to refresh · core repo <a href="https://github.com/mmilde-tech/magent" target="_blank" rel="noopener">magent</a></p>
+
+</header>
+
+<div class="page-shell">
+
+  <aside class="toc-panel" id="toc-panel" aria-label="Table of contents">
+
+    <h2>On this page</h2>
+
+    <nav class="toc-nav" id="toc-nav">
+      <a href="#prerequisites">Prerequisites</a>
+      <a href="#install">Install (start here)</a>
+      <a href="#daily">Every day</a>
+      <a href="#terminal">vs terminal mAgent</a>
+      <a href="#troubleshoot">Troubleshooting</a>
+      <a href="#more">More help</a>
+      <div class="toc-group">
+        <div class="toc-group-label">Markdown docs</div>
+        <a href="#doc" class="toc-indent doc-link" data-doc="README.md">README</a>
+        <a href="#doc" class="toc-indent doc-link" data-doc="docs/INSTALL-WINDOWS.md">INSTALL-WINDOWS</a>
+        <a href="#doc" class="toc-indent doc-link" data-doc="docs/ARCHITECTURE.md">ARCHITECTURE</a>
+        <a href="#doc" class="toc-indent doc-link" data-doc="docs/CORE_SYNC.md">CORE_SYNC</a>
+      </div>
+    </nav>
+
+  </aside>
+
+  <main id="main-content" class="content">
+
+  <div id="guide-home">
+
+  <section class="card" id="prerequisites">
+    <h2 class="card-title">Prerequisites</h2>
+    <p>mAgent Desktop is the <b>shell</b>. You still need the <b>agent core</b> and <b>local model</b> stack from <a href="https://github.com/mmilde-tech/magent" target="_blank" rel="noopener">magent</a>:</p>
+    <ul class="install-steps">
+      <li><b>Python 3.11+</b> and a <b>magent</b> clone with <code>.venv</code> (e.g. <code>E:\work\magent</code>).</li>
+      <li><b>Qwen Coder</b> via <b>llama-server</b> on <code>127.0.0.1:8080</code> — fastest path: <a href="https://github.com/mmilde-tech/magent/blob/main/docs/MAGENT_KIT.md" target="_blank" rel="noopener">mAgent Kit</a> or <a href="https://github.com/mmilde-tech/magent/blob/main/docs/LLAMA_SERVER.md" target="_blank" rel="noopener">LLAMA_SERVER.md</a>.</li>
+      <li>Optional <b>vision</b> GGUF on <b>:8081</b> for image attach (same env vars as terminal).</li>
+      <li>Place <code>magent-desktop</code> <b>next to</b> <code>magent</code> when developing; the installer records <code>MAGENT_CORE_PATH</code> to your magent folder.</li>
+    </ul>
+    <div class="tip"><b>Verify core first:</b> in a project folder run <code>magent</code>, then <code>/doctor</code> — all OK before relying on Desktop.</div>
+  </section>
+
+  <section class="card" id="install">
+    <h2 class="card-title">Install (end users)</h2>
+    <p>No PowerShell required for install — use the Windows setup wizard.</p>
+    <ul class="install-steps">
+      <li>Open <code>release\</code> in this repo (or the folder you received).</li>
+      <li>Double-click <b>Install mAgent Desktop.bat</b> or <code>mAgent-Desktop-Setup-&lt;version&gt;.exe</code>.</li>
+      <li>Approve UAC → Next → Install.</li>
+      <li>Launch <b>mAgent Desktop</b> from Start menu or desktop shortcut.</li>
+      <li>On connect, choose your <b>workspace</b> — the project folder the agent should edit (usually <b>not</b> the magent repo).</li>
+    </ul>
+  <p class="muted"><b>Update:</b> run a newer setup <code>.exe</code> again. <b>Uninstall:</b> Settings → Apps → mAgent Desktop.</p>
+    <div class="doc-links">
+      <a href="#doc" class="doc-link" data-doc="docs/INSTALL-WINDOWS.md">Full install doc</a>
+    </div>
+  </section>
+
+  <section class="card" id="daily">
+    <h2 class="card-title">Every day</h2>
+    <ol>
+      <li>Start <b>mAgent Desktop</b> from the Start menu (not <code>mAgent.exe</code> inside this source folder).</li>
+      <li>Confirm workspace in the header / folder picker — matches the app you are building.</li>
+      <li>Use <b>Agent / Ask / Plan</b> and <b>Read only / Edit / Full</b> like terminal <code>/act</code>, <code>/ask</code>, <code>/plan</code>, <code>/permissions</code>.</li>
+      <li><b>Ctrl+K</b> command palette · <b>+</b> image attach · <b>Stop</b> cancels the current turn.</li>
+      <li>Settings sidebar — same <code>.local-agent/ui_settings.json</code> as terminal mAgent.</li>
+    </ol>
+    <p class="muted">Quit the app to free UI memory; llama-server may keep running if terminal mAgent started it — use <code>/server</code> in either UI or quit terminal mAgent with <b>Ctrl+Shift+Q</b>.</p>
+  </section>
+
+  <section class="card" id="terminal">
+    <h2 class="card-title">Desktop vs terminal mAgent</h2>
+    <div class="table-wrap"><table>
+      <tr><th></th><th>mAgent Desktop</th><th>Terminal <code>magent</code></th></tr>
+      <tr><td>Install</td><td>Setup <code>.exe</code></td><td>Python venv + <code>install-cli.bat</code></td></tr>
+      <tr><td>Open</td><td>Start menu</td><td>PowerShell / Windows Terminal</td></tr>
+      <tr><td>Core code</td><td colspan="2">Same <code>magent</code> repo via <code>MAGENT_CORE_PATH</code></td></tr>
+      <tr><td>Sessions</td><td colspan="2">Same files under <code>magent\.local-agent\sessions\</code> — avoid same session id in both UIs</td></tr>
+    </table></div>
+    <p>Installing Desktop does <b>not</b> remove or replace CLI <code>magent</code>.</p>
+  </section>
+
+  <section class="card" id="troubleshoot">
+    <h2 class="card-title">Troubleshooting</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Problem</th><th>Try</th></tr>
+      <tr><td>Bridge / model offline</td><td>Fix llama first in terminal <code>/doctor</code> · <code>/server</code></td></tr>
+      <tr><td><code>python.exe ENOENT</code></td><td>Dev: <code>.\scripts\Repair-Desktop.ps1</code> · check <code>MAGENT_CORE_PATH</code></td></tr>
+      <tr><td>Edits wrong project</td><td>Re-pick workspace folder · confirm path in UI</td></tr>
+      <tr><td>Stuck after Stop</td><td>Update to latest Desktop + magent core (cancel/recovery fixes)</td></tr>
+      <tr><td>Core behavior / gates / tools</td><td><code>git pull</code> in <code>magent</code>, restart Desktop — see <a href="#doc" class="doc-link" data-doc="docs/CORE_SYNC.md">CORE_SYNC</a></td></tr>
+    </table></div>
+  </section>
+
+  <h2 class="section-title" id="more">More help</h2>
+  <div class="card">
+    <p>Embedded docs below. For **models, Kit, trust gates, MCP** see the main agent guide:</p>
+    <p><a href="https://github.com/mmilde-tech/magent/blob/main/SETUP_GUIDE.html" target="_blank" rel="noopener"><strong>mAgent SETUP_GUIDE.html</strong></a> (offline: clone magent and open the file).</p>
+    <div class="doc-links">
+      <a href="#doc" class="doc-link" data-doc="README.md">README</a>
+      <a href="#doc" class="doc-link" data-doc="docs/INSTALL-WINDOWS.md">INSTALL-WINDOWS</a>
+      <a href="#doc" class="doc-link" data-doc="docs/ARCHITECTURE.md">ARCHITECTURE</a>
+      <a href="#doc" class="doc-link" data-doc="docs/CORE_SYNC.md">CORE_SYNC</a>
+    </div>
+
+    <details class="more" id="dev-build">
+      <summary>Developers — build the installer</summary>
+      <div class="details-body">
+        <div class="code"><button type="button" class="copy">Copy</button><pre>cd E:\work\magent-desktop
+.\scripts\setup.ps1
+.\scripts\Build-Installer.ps1</pre></div>
+        <p>Output: <code>release\mAgent-Desktop-Setup-&lt;version&gt;.exe</code>. Hot reload: <code>npm run dev</code>.</p>
+      </div>
+    </details>
+  </div>
+
+  </div>
+
+  <article id="doc-view" class="card md-content" hidden>
+    <button type="button" class="doc-back" id="doc-back">← Back to guide</button>
+    <div id="doc-body" class="doc-loading">Loading…</div>
+  </article>
+
+  </main>
+
+</div>
+
+<footer class="foot">
+  mAgent Desktop · shared core with terminal mAgent ·
+  <a href="https://github.com/mmilde-tech/magent-desktop" rel="noopener">Desktop GitHub</a>
+  <a href="https://github.com/mmilde-tech/magent" rel="noopener">Core GitHub</a>
+  <a href="#doc" class="doc-link" data-doc="README.md">README</a>
+</footer>
+
+  </div>
+
+<script src="setup-guide-docs.js"></script>
+<script>
+
+  document.querySelectorAll(".copy").forEach(btn => {
+
+    btn.addEventListener("click", () => {
+
+      const pre = btn.nextElementSibling;
+
+      const text = pre.innerText;
+
+      navigator.clipboard.writeText(text).then(() => {
+
+        const prev = btn.textContent;
+
+        btn.textContent = "Copied!";
+
+        setTimeout(() => (btn.textContent = prev), 1500);
+
+      });
+
+    });
+
+  });
+
+  const tocLinks = document.querySelectorAll(".toc-nav a[href^='#']");
+
+  const sections = [];
+
+  tocLinks.forEach(link => {
+
+    const id = link.getAttribute("href").slice(1);
+
+    const el = document.getElementById(id);
+
+    if (el) sections.push({ id, el, link });
+
+  });
+
+  const observer = new IntersectionObserver(entries => {
+
+    entries.forEach(entry => {
+
+      if (!entry.isIntersecting) return;
+
+      const id = entry.target.id;
+
+      tocLinks.forEach(a => {
+
+        const on = a.getAttribute("href") === "#" + id;
+
+        a.classList.toggle("active", on);
+
+        if (on) a.setAttribute("aria-current", "location");
+
+        else a.removeAttribute("aria-current");
+
+      });
+
+    });
+
+  }, { rootMargin: "-45% 0px -45% 0px", threshold: 0 });
+
+  sections.forEach(({ el }) => observer.observe(el));
+
+  const panel = document.getElementById("toc-panel");
+
+  const toggle = document.getElementById("toc-toggle");
+
+  const backdrop = document.getElementById("toc-backdrop");
+
+  function setTocOpen(open) {
+
+    panel.classList.toggle("open", open);
+
+    backdrop.classList.toggle("open", open);
+
+    backdrop.hidden = !open;
+
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+
+  }
+
+  toggle.addEventListener("click", () => setTocOpen(!panel.classList.contains("open")));
+
+  backdrop.addEventListener("click", () => setTocOpen(false));
+
+  tocLinks.forEach(a => a.addEventListener("click", () => {
+    if (window.matchMedia("(max-width: 960px)").matches) setTocOpen(false);
+  }));
+
+  const guideHome = document.getElementById("guide-home");
+  const docView = document.getElementById("doc-view");
+  const docBody = document.getElementById("doc-body");
+  const docBack = document.getElementById("doc-back");
+  const docLinks = document.querySelectorAll("a.doc-link[data-doc]");
+  const docs = window.MAGENT_GUIDE_DOCS || {};
+  const guideSectionIds = ["prerequisites", "install", "daily", "terminal", "troubleshoot", "more"];
+  const PAGE_TITLE = "mAgent Desktop — Setup Guide";
+
+  function setActiveDocLink(path) {
+    docLinks.forEach(a => a.classList.toggle("active-doc", a.dataset.doc === path));
+    tocLinks.forEach(a => {
+      if (!a.classList.contains("doc-link")) a.removeAttribute("aria-current");
+      a.classList.remove("active");
+    });
+  }
+
+  function revealGuideHome() {
+    guideHome.classList.remove("is-hidden");
+    docView.hidden = true;
+    document.title = PAGE_TITLE;
+    setActiveDocLink("");
+  }
+
+  function scrollToGuideSection(id) {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function showGuideHome() {
+    revealGuideHome();
+    if (location.hash.startsWith("#doc")) {
+      history.replaceState(null, "", location.pathname + location.search);
+    } else if (location.hash.length > 1) {
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function routeFromHash() {
+    const h = location.hash;
+    if (h.startsWith("#doc-")) {
+      showDoc(decodeURIComponent(h.slice(5)));
+      return;
+    }
+    if (h.length > 1) {
+      const id = h.slice(1);
+      if (guideSectionIds.includes(id) || document.getElementById(id)) {
+        revealGuideHome();
+        requestAnimationFrame(() => scrollToGuideSection(id));
+        return;
+      }
+    }
+    revealGuideHome();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function showDoc(path) {
+    const entry = docs[path];
+    if (!entry) {
+      docBody.innerHTML = "<p>Doc not found: <code>" + path + "</code>. Run <code>python scripts/embed_setup_guide_docs.py</code>.</p>";
+    } else {
+      docBody.innerHTML = entry.html;
+      docBody.classList.remove("doc-loading");
+      document.title = entry.title + " — mAgent Desktop";
+    }
+    guideHome.classList.add("is-hidden");
+    docView.hidden = false;
+    setActiveDocLink(path);
+    if (location.hash !== "#doc-" + encodeURIComponent(path)) {
+      history.pushState({ doc: path }, "", "#doc-" + encodeURIComponent(path));
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    enhanceMdCodeBlocks();
+  }
+
+  function enhanceMdCodeBlocks() {
+    docBody.querySelectorAll("pre").forEach(pre => {
+      if (pre.querySelector(".copy")) return;
+      pre.style.position = "relative";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "copy";
+      btn.textContent = "Copy";
+      btn.addEventListener("click", () => {
+        const text = pre.querySelector("code") ? pre.querySelector("code").innerText : pre.innerText;
+        navigator.clipboard.writeText(text).then(() => {
+          const prev = btn.textContent;
+          btn.textContent = "Copied!";
+          setTimeout(() => (btn.textContent = prev), 1500);
+        });
+      });
+      pre.insertBefore(btn, pre.firstChild);
+    });
+  }
+
+  function openDocLink(a, e) {
+    if (e) e.preventDefault();
+    const path = a.getAttribute("data-doc");
+    if (path) showDoc(path);
+    if (window.matchMedia("(max-width: 960px)").matches) setTocOpen(false);
+  }
+
+  docLinks.forEach(a => {
+    a.addEventListener("click", e => openDocLink(a, e));
+  });
+
+  docBack.addEventListener("click", showGuideHome);
+
+  document.querySelectorAll("a[href^='#']").forEach(a => {
+    if (a.classList.contains("doc-link")) return;
+    const href = a.getAttribute("href");
+    if (!href || href === "#" || href === "#doc") return;
+    const id = href.slice(1);
+    if (!guideSectionIds.includes(id) && !document.getElementById(id)) return;
+    a.addEventListener("click", e => {
+      e.preventDefault();
+      if (location.hash === "#" + id) {
+        routeFromHash();
+      } else {
+        location.hash = id;
+      }
+    });
+  });
+
+  const mdLinkMap = {
+    "README.md": "README.md",
+    "INSTALL-WINDOWS.md": "docs/INSTALL-WINDOWS.md",
+    "ARCHITECTURE.md": "docs/ARCHITECTURE.md",
+    "CORE_SYNC.md": "docs/CORE_SYNC.md",
+    "docs/INSTALL-WINDOWS.md": "docs/INSTALL-WINDOWS.md",
+    "docs/ARCHITECTURE.md": "docs/ARCHITECTURE.md",
+    "docs/CORE_SYNC.md": "docs/CORE_SYNC.md",
+    "SETUP_GUIDE.html": null
+  };
+
+  docBody.addEventListener("click", e => {
+    const a = e.target.closest("a[href]");
+    if (!a) return;
+    const href = a.getAttribute("href").split("#")[0].split("?")[0];
+    const path = mdLinkMap[href] || (href.startsWith("docs/") && docs[href] ? href : null);
+    if (path) {
+      e.preventDefault();
+      showDoc(path);
+    }
+  });
+
+  window.addEventListener("hashchange", routeFromHash);
+  window.addEventListener("popstate", routeFromHash);
+
+  const topBrand = document.querySelector(".topbar-brand");
+  if (topBrand) {
+    topBrand.addEventListener("click", e => {
+      e.preventDefault();
+      if (location.hash) {
+        history.replaceState(null, "", location.pathname + location.search);
+      }
+      showGuideHome();
+    });
+  }
+
+  if (location.hash) {
+    routeFromHash();
+  } else if (!Object.keys(docs).length) {
+    console.warn(
+      "mAgent Desktop setup guide: MAGENT_GUIDE_DOCS is empty. " +
+        "Run python scripts/embed_setup_guide_docs.py and reload (Ctrl+F5)."
+    );
+  }
+
+</script>
+
+</body>
+
+</html>

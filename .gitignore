@@ -1,0 +1,37 @@
+node_modules/
+dist/
+dist-release/
+dist-installer/
+dist-installer-fresh/
+bridge/.venv/
+bridge/**/__pycache__/
+bridge/**/*.egg-info/
+runtime/
+.env.desktop.local
+*.log
+*.blockmap
+.DS_Store
+
+# Accidental win-unpacked copies in repo root
+/mAgent.exe
+/Uninstall mAgent.exe
+/locales/
+/resources/app.asar
+*.pak
+!build/**/*.png
+
+# Build / icon experiments (local only)
+build/asar-check/
+build/mAgent-*.exe
+build/*.icon.png
+build/test-*.ico
+build/test-stderr.txt
+build/magent-stderr.txt
+build/magent-stdout.txt
+build/icon-pillow2.ico
+build/icon-bmp.ico
+
+# Installers: track only the current release exe; keep older builds locally
+release/archive/
+release/mAgent-Desktop-Setup-*.exe
+!release/mAgent-Desktop-Setup-0.3.40.exe
