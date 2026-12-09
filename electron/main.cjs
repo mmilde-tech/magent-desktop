@@ -198,7 +198,7 @@ function showBridgeSetupError(err) {
 async function bridgeHealthOk() {
   try {
     const res = await fetch(`http://${BRIDGE_HOST}:${BRIDGE_PORT}/health`, {
-      signal: AbortSignal.timeout(1500),
+      signal: AbortSignal.timeout(5000),
     });
     return res.ok;
   } catch {
@@ -221,6 +221,7 @@ function startBridge() {
   const env = {
     ...process.env,
     PYTHONUTF8: "1",
+    MAGENT_DESKTOP_BRIDGE: "1",
     PYTHONPATH: [core, bridge, process.env.PYTHONPATH].filter(Boolean).join(path.delimiter),
   };
 
@@ -270,6 +271,7 @@ function magentPythonEnv() {
     env: {
       ...process.env,
       PYTHONUTF8: "1",
+      MAGENT_DESKTOP_BRIDGE: "1",
       PYTHONPATH: [core, bridge, process.env.PYTHONPATH].filter(Boolean).join(path.delimiter),
     },
     cwd: bridge,

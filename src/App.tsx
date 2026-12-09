@@ -207,8 +207,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (connected) refreshModels();
-  }, [connected, refreshModels]);
+    if (connected && ready) refreshModels();
+  }, [connected, ready?.session_id, refreshModels]);
 
   useEffect(() => {
     if (bridgeError && !ready) {

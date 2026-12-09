@@ -163,9 +163,6 @@ class SessionHub:
         else:
             self.ui.emit = emit
 
-        if self.session and self._emit_loop is not None:
-            asyncio.run_coroutine_threadsafe(self.push_session_state(), self._emit_loop)
-
     async def send(self, msg: dict[str, Any]) -> None:
         if self._ws:
             await self._ws.send_json(msg)
@@ -358,6 +355,15 @@ def create_app(hub: SessionHub) -> FastAPI:
         await ws.accept()
         loop = asyncio.get_running_loop()
         hub.bind_ws(ws, loop)
+        if hub.session:
+
+            async def _sync_client() -> None:
+                try:
+                    await hub.push_session_state()
+                except Exception:
+                    pass
+
+            asyncio.create_task(_sync_client())
         try:
             while True:
                 raw = await ws.receive_text()
@@ -366,7 +372,15 @@ def create_app(hub: SessionHub) -> FastAPI:
                 except json.JSONDecodeError:
                     await ws.send_json({"type": "error", "message": "invalid JSON"})
                     continue
-                await handle_client_message(hub, msg)
+                try:
+                    await handle_client_message(hub, msg)
+                except Exception as exc:
+                    await ws.send_json(
+                        {
+                            "type": "error",
+                            "message": f"Bridge handler error: {exc}",
+                        }
+                    )
         except WebSocketDisconnect:
             pass
 
@@ -404,7 +418,8 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
             auto = latest_resumable_session(str(ws_path))
             if auto:
                 resume_id = auto
-        err = hub.bootstrap_session(
+        err = await asyncio.to_thread(
+            hub.bootstrap_session,
             workspace=ws_path,
             model=msg.get("model"),
             resume=resume_id,
@@ -573,17 +588,21 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
 
     if mtype == "list_models":
         mid = hub.session.model_id if hub.session else ""
-        await hub.send({"type": "models", **list_models_payload(mid)})
+        payload = await asyncio.to_thread(list_models_payload, mid)
+        await hub.send({"type": "models", **payload})
         return
 
     if mtype == "set_model":
         if not hub.session:
             await hub.send({"type": "error", "message": "Send init first"})
             return
-        err = switch_model(hub.session, str(msg.get("model_id", "")))
+        err = await asyncio.to_thread(
+            switch_model, hub.session, str(msg.get("model_id", ""))
+        )
         if err:
             await hub.send({"type": "error", "message": err})
-        await hub.send({"type": "models", **list_models_payload(hub.session.model_id)})
+        payload = await asyncio.to_thread(list_models_payload, hub.session.model_id)
+        await hub.send({"type": "models", **payload})
         await hub.push_session_state()
         return
 
@@ -660,12 +679,7 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
 
 
 def run_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> None:
-    import atexit
-
     import uvicorn
-    from core import llama_server
-
-    atexit.register(llama_server.shutdown_on_agent_exit)
 
     hub = SessionHub()
     app = create_app(hub)

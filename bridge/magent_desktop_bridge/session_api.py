@@ -30,7 +30,11 @@ def context_snapshot_for_session(
     if tool_schemas is None:
         from core.tool_registry import openai_tool_schemas
 
-        tool_schemas = openai_tool_schemas(session.workspace)
+        tool_schemas = openai_tool_schemas(
+            workspace=session.workspace,
+            permission=session.permission,
+            ask_only=bool(session.ask_mode),
+        )
     return snapshot_context_memory(
         session.messages,
         session.model_id,
@@ -123,7 +127,18 @@ def _prepare_model_server() -> str | None:
 
 
 def list_models_payload(current_id: str) -> dict[str, Any]:
-    prep_err = _prepare_model_server()
+    from core import llama_server
+    from core.user_settings import load_and_apply
+
+    import config
+
+    load_and_apply()
+    config.refresh_vision_settings()
+    coder_health = llama_server._health_status(config.LM_STUDIO_HOST)
+    if coder_health == 200:
+        prep_err = None
+    else:
+        prep_err = llama_server.ensure_all_running()
     if prep_err:
         return {"error": prep_err, "models": []}
     try:

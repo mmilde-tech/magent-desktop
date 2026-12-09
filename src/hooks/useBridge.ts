@@ -162,6 +162,18 @@ export function useBridge() {
     readyRef.current = ready;
   }, [ready]);
 
+  /** Self-heal if a stale onclose left connected=false while the socket is open. */
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const ws = wsRef.current;
+      if (ws?.readyState === WebSocket.OPEN) {
+        setConnected((c) => (c ? c : true));
+        setBridgeError((e) => (e?.startsWith("Connecting") ? null : e));
+      }
+    }, 2500);
+    return () => window.clearInterval(id);
+  }, []);
+
   const append = useCallback((item: ChatItem) => {
     setItems((prev) => [...prev, item]);
   }, []);
@@ -488,9 +500,7 @@ export function useBridge() {
   );
 
   const openSocket = useCallback(async (): Promise<boolean> => {
-    intentionalCloseRef.current = true;
-    wsRef.current?.close();
-    intentionalCloseRef.current = false;
+    const prev = wsRef.current;
 
     const bridgeUp = await window.magentDesktop.ensureBridge();
     if (!bridgeUp) {
@@ -500,14 +510,28 @@ export function useBridge() {
     const url = await window.magentDesktop.getBridgeUrl();
     return new Promise((resolve) => {
       const ws = new WebSocket(url);
+      // Point at the new socket before closing the previous one so a late onclose
+      // from the old socket cannot flip connected→false while this socket is live.
       wsRef.current = ws;
+      if (prev && prev !== ws && prev.readyState !== WebSocket.CLOSED) {
+        intentionalCloseRef.current = true;
+        prev.close();
+        intentionalCloseRef.current = false;
+      }
+
       let settled = false;
       const done = (ok: boolean) => {
         if (settled) return;
         settled = true;
         resolve(ok);
       };
+      const isLiveSocket = () => wsRef.current === ws;
+
+      const connectTimer = window.setTimeout(() => done(false), 20000);
+
       ws.onopen = () => {
+        window.clearTimeout(connectTimer);
+        if (!isLiveSocket()) return;
         setConnected(true);
         setBridgeError(null);
         if (readyRef.current) {
@@ -516,21 +540,27 @@ export function useBridge() {
         done(true);
       };
       ws.onclose = () => {
+        window.clearTimeout(connectTimer);
+        if (!isLiveSocket()) return;
         if (!intentionalCloseRef.current) {
           setConnected(false);
           setBusy(false);
         }
         done(false);
       };
-      ws.onerror = () => done(false);
+      ws.onerror = () => {
+        window.clearTimeout(connectTimer);
+        if (!isLiveSocket()) return;
+        done(false);
+      };
       ws.onmessage = (ev) => {
+        if (!isLiveSocket()) return;
         try {
           handleMessage(JSON.parse(ev.data));
         } catch {
           /* ignore */
         }
       };
-      setTimeout(() => done(false), 12000);
     });
   }, [handleMessage]);
 
