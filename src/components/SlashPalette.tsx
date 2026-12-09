@@ -56,25 +56,27 @@ export function SlashPalette({ open, onClose, onPick }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-xl gap-3 p-0 overflow-hidden">
-        <DialogHeader className="space-y-1 px-4 pt-4">
+      <DialogContent className="max-w-xl gap-0 overflow-hidden p-0">
+        <DialogHeader className="space-y-1.5 px-5 pb-1 pt-5">
           <DialogTitle>Commands</DialogTitle>
-          <DialogDescription>Ctrl+K — slash commands from terminal mAgent</DialogDescription>
+          <DialogDescription className="text-xs leading-relaxed">
+            Ctrl+K — slash commands from terminal mAgent
+          </DialogDescription>
         </DialogHeader>
         <Input
-          className="mx-4 border-0 border-b border-border rounded-none shadow-none focus-visible:ring-0"
+          className="mx-5 mb-3 mt-2 h-9 rounded-md border-border/60 bg-muted/20 shadow-none focus-visible:ring-1"
           autoFocus
           placeholder="Search commands… (/model, /plan, /doctor)"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
-        <ul className="scrollbar-shadcn max-h-[min(50vh,360px)] overflow-y-auto px-2 pb-2">
+        <ul className="scrollbar-shadcn max-h-[min(50vh,360px)] space-y-0.5 overflow-y-auto px-3 pb-3">
           {filtered.map((c, i) => (
             <li key={c.command}>
               <button
                 type="button"
                 className={cn(
-                  "flex w-full flex-col items-start gap-0.5 rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-accent",
+                  "flex w-full flex-col items-start gap-1 rounded-lg px-3 py-2.5 text-left text-sm transition-colors hover:bg-accent/80",
                   i === idx && "bg-accent",
                 )}
                 onClick={() => {
@@ -85,7 +87,9 @@ export function SlashPalette({ open, onClose, onPick }: Props) {
                 <span className="font-mono text-sky-300">{c.command}</span>
                 <span className="text-muted-foreground">{c.description}</span>
                 {c.passive ? (
-                  <span className="text-[10px] uppercase tracking-wide text-muted-foreground">read-only</span>
+                  <span className="mt-0.5 text-[10px] uppercase tracking-wide text-muted-foreground/80">
+                    read-only
+                  </span>
                 ) : null}
               </button>
             </li>
@@ -94,7 +98,7 @@ export function SlashPalette({ open, onClose, onPick }: Props) {
             <li className="px-3 py-6 text-center text-sm text-muted-foreground">No matches</li>
           )}
         </ul>
-        <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
+        <p className="border-t border-border/60 px-5 py-2.5 text-xs text-muted-foreground">
           ↑↓ navigate · Enter insert · Esc close
         </p>
       </DialogContent>

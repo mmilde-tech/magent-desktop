@@ -588,29 +588,20 @@ code {
 }
 
 .chat-message {
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.1rem;
 }
 
-.chat-message-agent {
-  border-radius: 0.75rem;
-  border: 1px solid hsl(var(--border) / 0.3);
-  background: hsl(var(--card) / 0.22);
-  padding: 0.85rem 1rem 1rem;
-}
-
+.chat-message-agent,
 .chat-message-user {
-  border-radius: 0.75rem;
-  border: 1px solid hsl(var(--border) / 0.35);
-  background: hsl(var(--muted) / 0.22);
-  padding: 0.85rem 1rem 1rem;
+  /* Plain transcript lines — expandable tool/diff panels bring their own chrome */
 }
 
 .chat-message-label {
-  margin-bottom: 0.65rem;
+  margin-bottom: 0.35rem;
 }
 
 .chat-activity-gap {
-  margin: 0.65rem 0;
+  margin: 0.4rem 0 0.55rem;
 }
 
 .tool-block {

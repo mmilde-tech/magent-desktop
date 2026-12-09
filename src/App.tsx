@@ -13,7 +13,6 @@ import { ChipMenu } from "./components/ChipMenu";
 import { BusyPromptDialog } from "./components/BusyPromptDialog";
 import { SlashPalette, useSlashPaletteHotkey } from "./components/SlashPalette";
 import { useBridge } from "./hooks/useBridge";
-import { UI_BUILD_LABEL } from "./build-info";
 import { errorBannerHint } from "./lib/errors";
 import { promptReadPercent } from "./lib/liveTokens";
 import { cn } from "./lib/utils";
@@ -344,10 +343,10 @@ export default function App() {
         <div className="flex shrink-0 flex-col">
           <div className="flex h-11 items-center gap-2 px-1">
             <MAgentWordmark size="md" />
-            <div className="ml-auto flex min-w-0 items-center gap-1.5">
+            <div className="ml-auto flex shrink-0 items-center">
               <span
                 className={cn(
-                  "h-2 w-2 shrink-0 rounded-full ring-2 ring-card/80",
+                  "h-2 w-2 rounded-full ring-2 ring-card/80",
                   connected && "bg-emerald-500",
                   bridgeConnecting && "animate-pulse bg-amber-500",
                   !connected && !bridgeConnecting && "bg-red-500",
@@ -355,9 +354,6 @@ export default function App() {
                 title={bridgeStatusTitle}
                 aria-label={connected ? "Bridge connected" : bridgeConnecting ? "Bridge connecting" : "Bridge offline"}
               />
-              <Badge variant="secondary" className="max-w-[9rem] truncate text-[10px]" title={UI_BUILD_LABEL}>
-                {UI_BUILD_LABEL}
-              </Badge>
             </div>
           </div>
           <Button

@@ -1,6 +1,4 @@
 import { cn } from "../lib/utils";
-import { Badge } from "./ui/badge";
-
 type Gate = { label: string; status: string };
 
 function gateTone(status: string): "ok" | "bad" | "skip" | "neutral" {
@@ -28,11 +26,7 @@ export function TurnCompletionBlock({
     : "none — read-only or no successful edits";
 
   return (
-    <div className="mt-2 rounded-lg border border-border/35 bg-muted/10 px-3 py-2.5 text-sm">
-      <Badge variant="outline" className="text-[10px] uppercase tracking-wide text-muted-foreground">
-        Turn complete
-      </Badge>
-      <div className="mt-2 space-y-2 text-muted-foreground">
+    <div className="space-y-2 text-sm text-muted-foreground">
         <div>
           <span className="text-foreground/80">Files updated: </span>
           {filesEmpty ? (
@@ -64,9 +58,8 @@ export function TurnCompletionBlock({
           </ul>
         </div>
         {note?.trim() ? (
-          <p className="border-t border-border/30 pt-2 text-xs leading-relaxed text-amber-200/90">{note}</p>
+          <p className="pt-1 text-xs leading-relaxed text-amber-200/90">{note}</p>
         ) : null}
-      </div>
     </div>
   );
 }

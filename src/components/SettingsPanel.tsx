@@ -7,6 +7,7 @@ import { Input } from "./ui/input";
 import { ScrollArea } from "./ui/scroll-area";
 import { Separator } from "./ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
+import { DESKTOP_VERSION } from "../build-info";
 
 type EnvHints = Record<string, string>;
 
@@ -53,9 +54,14 @@ export function SettingsPanel({ open, onClose, settings, onLoad, onSet, onReset 
       <DialogContent className="flex max-h-[min(90vh,720px)] max-w-2xl flex-col gap-0 overflow-hidden p-0">
         <DialogHeader className="space-y-2 px-6 pt-6 pb-2">
           <DialogTitle>Settings</DialogTitle>
-          <DialogDescription>
-            Same options as <code className="text-xs">/settings</code> in terminal mAgent — stored in{" "}
-            <code className="text-xs">.local-agent/ui_settings.json</code>.
+          <DialogDescription className="space-y-1">
+            <span className="block">
+              Same options as <code className="text-xs">/settings</code> in terminal mAgent — stored in{" "}
+              <code className="text-xs">.local-agent/ui_settings.json</code>.
+            </span>
+            <span className="block text-[11px] text-muted-foreground/90">
+              mAgent Desktop <span className="tabular-nums">{DESKTOP_VERSION}</span>
+            </span>
           </DialogDescription>
         </DialogHeader>
 

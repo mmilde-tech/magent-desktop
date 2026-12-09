@@ -1,6 +1,6 @@
 {
   "name": "magent-desktop",
-  "version": "0.3.47",
+  "version": "0.3.48",
   "description": "Desktop shell for mAgent — shares core with the terminal edition",
   "private": true,
   "main": "electron/main.cjs",

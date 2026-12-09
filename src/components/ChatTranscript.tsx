@@ -8,8 +8,6 @@ import { MAgentWordmark } from "./MAgentWordmark";
 import { ActivityStatus } from "./ActivityStatus";
 import { TurnCompletionBlock } from "./TurnCompletionBlock";
 import { ShimmerText } from "./ShimmerText";
-import { Badge } from "./ui/badge";
-
 /** One live status line with shimmer while busy (Cursor-style). */
 function liveBusyLabel(
   busy: boolean,
@@ -60,22 +58,23 @@ export function ChatTranscript({
             item.kind === "edit_diff" && "chat-activity-gap",
             item.kind === "status" && "chat-activity-gap",
             item.kind === "error" && "chat-activity-gap",
-            item.kind === "turn_complete" && "chat-message-agent chat-activity-gap",
+            item.kind === "turn_complete" && "chat-activity-gap",
+            item.kind === "diff" && "chat-activity-gap",
           )}
         >
           {item.kind === "user" && (
             <>
-              <Badge variant="outline" className="chat-message-label text-[10px] uppercase tracking-wide">
+              <p className="chat-message-label text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                 You
-              </Badge>
+              </p>
               <Markdown text={item.text} />
             </>
           )}
           {item.kind === "agent" && (
             <>
-              <Badge variant="secondary" className="chat-message-label border-border/30 px-2 py-0.5 font-normal normal-case">
+              <div className="chat-message-label text-muted-foreground">
                 <MAgentWordmark size="badge" />
-              </Badge>
+              </div>
               <Markdown text={item.text} />
             </>
           )}
@@ -88,9 +87,7 @@ export function ChatTranscript({
               !liveStream.trim()
             ) && <ActivityStatus text={item.text} />}
           {item.kind === "error" && (
-            <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm leading-relaxed text-destructive">
-              {item.text}
-            </div>
+            <p className="text-sm leading-relaxed text-destructive">{item.text}</p>
           )}
           {item.kind === "tool" && <ToolCallBlock name={item.name} detail={item.detail} />}
           {item.kind === "edit_diff" && (
@@ -103,29 +100,23 @@ export function ChatTranscript({
             />
           )}
           {item.kind === "turn_complete" && (
-            <>
-              <Badge
-                variant="secondary"
-                className="chat-message-label border-border/30 px-2 py-0.5 font-normal normal-case"
-              >
-                <MAgentWordmark size="badge" />
-              </Badge>
+            <CollapsiblePanel
+              variant="neutral"
+              defaultOpen={false}
+              title={<span className="text-sm text-muted-foreground">Turn summary</span>}
+            >
               <TurnCompletionBlock
                 modifiedPaths={item.modifiedPaths}
                 gates={item.gates}
                 exploreReadTurn={item.exploreReadTurn}
                 note={item.note}
               />
-            </>
+            </CollapsiblePanel>
           )}
           {item.kind === "diff" && (
             <CollapsiblePanel
               variant="neutral"
-              title={
-                <Badge variant="outline" className="text-[10px] uppercase tracking-wide">
-                  Diff
-                </Badge>
-              }
+              title={<span className="text-sm text-muted-foreground">Diff</span>}
               scrollMaxHeight="360px"
             >
               <pre className="m-0 whitespace-pre font-mono text-xs">{item.text}</pre>
@@ -134,17 +125,14 @@ export function ChatTranscript({
         </div>
       ))}
       {showLiveFooter && (
-        <div className="chat-message chat-message-agent mt-2">
-          <Badge variant="secondary" className="chat-message-label border-border/30 px-2 py-0.5 font-normal normal-case">
-            <MAgentWordmark size="badge" />
-          </Badge>
+        <div className="chat-message chat-message-agent mt-3">
           {busyLabel && (
-            <ShimmerText as="p" active={busy} className="mb-3 block text-sm text-muted-foreground">
+            <ShimmerText as="p" active={busy} className="mb-2 block text-sm text-muted-foreground">
               {busyLabel}
             </ShimmerText>
           )}
           {liveStream ? (
-            <div className={cn(busy && "live-stream-busy border-l-2 border-border/50 pl-4")}>
+            <div className={cn(busy && "live-stream-busy border-l-2 border-border/40 pl-3")}>
               <Markdown text={liveStream} />
             </div>
           ) : null}
