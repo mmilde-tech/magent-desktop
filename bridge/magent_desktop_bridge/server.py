@@ -515,11 +515,15 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
         return
 
     if mtype == "confirm_response":
-        hub.broker.resolve(
-            str(msg.get("id", "")),
-            bool(msg.get("ok")),
-            bool(msg.get("allow_always")),
-        )
+        ok = bool(msg.get("ok"))
+        allow_always = bool(msg.get("allow_always"))
+        hub.broker.resolve(str(msg.get("id", "")), ok, allow_always)
+        if ok and allow_always and hub.session:
+            hub.session.full_shell_auto_allow = True
+            hub.session.permission = config.PermissionMode.FULL
+            if hub.ui:
+                hub.ui.full_shell_auto_allow = True
+            _rebuild_messages(hub.session)
         return
 
     if mtype == "cancel":
