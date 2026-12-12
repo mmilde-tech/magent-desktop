@@ -10,8 +10,10 @@
     --card-foreground: 240 5% 96%;
     --muted: 240 4% 16%;
     --muted-foreground: 240 5% 65%;
-    --border: 240 4% 18%;
-    --input: 240 4% 20%;
+    /* Panel/chrome lines — visible on ~6% background (Cursor-like, not near-black on black). */
+    --border: 240 5% 34%;
+    --input: 240 4% 26%;
+    --chrome: 0 0% 100%;
     --primary: 40 10% 86%;
     --primary-foreground: 240 8% 12%;
     --accent: 240 4% 14%;
@@ -25,6 +27,32 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: var(--font);
+  }
+}
+
+/* Structural dividers — match Cursor composer / sidebar separators. */
+@layer components {
+  .border-chrome {
+    border-color: hsl(var(--chrome) / 0.14);
+  }
+  .border-chrome-subtle {
+    border-color: hsl(var(--chrome) / 0.1);
+  }
+  .bg-chrome-handle {
+    background-color: hsl(var(--chrome) / 0.12);
+  }
+
+  .chat-message-user-sticky {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    margin-bottom: 0.85rem;
+    padding-top: 0.35rem;
+    padding-bottom: 0.65rem;
+    background: hsl(var(--background) / 0.92);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 1px 0 hsl(var(--chrome) / 0.1);
   }
 }
 
@@ -47,7 +75,7 @@
 
   .scrollbar-shadcn {
     scrollbar-width: thin;
-    scrollbar-color: hsl(var(--border) / 0.35) transparent;
+    scrollbar-color: hsl(var(--border) / 0.5) transparent;
   }
 
   .scrollbar-shadcn::-webkit-scrollbar {
@@ -61,7 +89,7 @@
   }
 
   .scrollbar-shadcn::-webkit-scrollbar-thumb {
-    background: hsl(var(--border) / 0.45);
+    background: hsl(var(--border) / 0.58);
     border-radius: 9999px;
     border: 2px solid transparent;
     background-clip: padding-box;

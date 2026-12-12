@@ -6,8 +6,9 @@
   --card-foreground: 240 5% 96%;
   --muted: 240 4% 16%;
   --muted-foreground: 240 5% 65%;
-  --border: 240 4% 16%;
-  --input: 240 4% 16%;
+  --border: 240 5% 34%;
+  --input: 240 4% 26%;
+  --chrome: 0 0% 100%;
   --primary: 40 10% 86%;
   --primary-foreground: 240 8% 12%;
   --accent: 240 4% 14%;

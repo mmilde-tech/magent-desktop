@@ -28,9 +28,9 @@ export function CollapsiblePanel({
       open={open}
       onOpenChange={setOpen}
       className={cn(
-        "rounded-lg border border-border/35 bg-card/40 text-card-foreground shadow-none",
+        "rounded-lg border border-chrome-subtle bg-card/40 text-card-foreground shadow-none",
         variant === "edit" && "border-l-[3px] border-l-teal-500/45 border-teal-500/20",
-        variant === "tool" && "border-border/35",
+        variant === "tool" && "border-chrome-subtle",
       )}
     >
       <CollapsibleTrigger className="flex w-full items-center gap-2 px-3 py-2.5 text-left hover:bg-accent/50 rounded-t-lg transition-colors">

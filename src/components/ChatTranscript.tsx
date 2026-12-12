@@ -52,7 +52,7 @@ export function ChatTranscript({
           key={i}
           className={cn(
             "chat-message",
-            item.kind === "user" && "chat-message-user",
+            item.kind === "user" && "chat-message-user chat-message-user-sticky",
             item.kind === "agent" && "chat-message-agent",
             item.kind === "tool" && "chat-activity-gap",
             item.kind === "edit_diff" && "chat-activity-gap",
@@ -132,7 +132,7 @@ export function ChatTranscript({
             </ShimmerText>
           )}
           {liveStream ? (
-            <div className={cn(busy && "live-stream-busy border-l-2 border-border/40 pl-3")}>
+            <div className={cn(busy && "live-stream-busy border-l-2 border-border/55 pl-3")}>
               <Markdown text={liveStream} />
             </div>
           ) : null}

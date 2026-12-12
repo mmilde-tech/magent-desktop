@@ -27,7 +27,7 @@ const ResizableHandle = ({
 }) => (
   <ResizablePrimitive.PanelResizeHandle
     className={cn(
-      "group relative flex w-px shrink-0 items-center justify-center bg-border/50 transition-colors hover:bg-border data-[panel-group-direction=vertical]:h-px data-[panel-group-direction=vertical]:w-full",
+      "group relative flex w-px shrink-0 items-center justify-center bg-chrome-handle transition-colors hover:bg-[hsl(var(--chrome)/0.2)] data-[panel-group-direction=vertical]:h-px data-[panel-group-direction=vertical]:w-full",
       "after:absolute after:inset-y-0 after:left-1/2 after:w-1 after:-translate-x-1/2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
       "data-[panel-group-direction=vertical]:after:left-0 data-[panel-group-direction=vertical]:after:h-1 data-[panel-group-direction=vertical]:after:w-full data-[panel-group-direction=vertical]:after:-translate-y-1/2 data-[panel-group-direction=vertical]:after:translate-x-0",
       className,

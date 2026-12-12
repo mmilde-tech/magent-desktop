@@ -13,6 +13,7 @@ import { ChipMenu } from "./components/ChipMenu";
 import { BusyPromptDialog } from "./components/BusyPromptDialog";
 import { SlashPalette, useSlashPaletteHotkey } from "./components/SlashPalette";
 import { useBridge } from "./hooks/useBridge";
+import { useChatScroll } from "./hooks/useChatScroll";
 import { errorBannerHint } from "./lib/errors";
 import { promptReadPercent } from "./lib/liveTokens";
 import { cn } from "./lib/utils";
@@ -32,7 +33,7 @@ import { ChatPromptInput } from "./components/ChatPromptInput";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./components/ui/resizable";
 import { Separator } from "./components/ui/separator";
 import { MaterialSymbol } from "./components/MaterialSymbol";
-import { Paperclip, Send, Square } from "lucide-react";
+import { ChevronDown, Paperclip, Send, Square } from "lucide-react";
 
 const QUICK_ACTIONS = [
   {
@@ -134,6 +135,15 @@ export default function App() {
   const [pendingPermission, setPendingPermission] = useState("edit");
   const [pendingModel, setPendingModel] = useState("");
   const logRef = useRef<HTMLDivElement>(null);
+
+  const chatScrollRevision = useMemo(
+    () => `${items.length}:${liveStream.length}:${busy}:${liveActivity ?? ""}`,
+    [items.length, liveStream.length, busy, liveActivity],
+  );
+  const { handleScroll, scrollToBottom, pinToBottomForNewTurn, showJumpToBottom } = useChatScroll(
+    logRef,
+    chatScrollRevision,
+  );
   const editorPanelRef = useRef<ImperativePanelHandle>(null);
   const filesPanelRef = useRef<ImperativePanelHandle>(null);
 
@@ -215,10 +225,6 @@ export default function App() {
     }
   }, [bridgeError, ready]);
 
-  useEffect(() => {
-    logRef.current && (logRef.current.scrollTop = logRef.current.scrollHeight);
-  }, [items, liveStream, busy]);
-
   const clearEditor = useCallback(() => {
     setEditorOpen(false);
     setEditorFile(null);
@@ -297,7 +303,8 @@ export default function App() {
     setShowHome(false);
     chat(draft);
     setDraft("");
-  }, [busy, draft, ready, workspace, startSession, chat]);
+    pinToBottomForNewTurn();
+  }, [busy, draft, ready, workspace, startSession, chat, pinToBottomForNewTurn]);
 
   const MAX_QUEUED_PROMPTS = 3;
 
@@ -318,6 +325,7 @@ export default function App() {
     }
     setShowHome(false);
     setDraft("");
+    pinToBottomForNewTurn();
   };
 
   const onPickImage = async () => {
@@ -338,7 +346,7 @@ export default function App() {
         defaultSize={17}
         minSize={12}
         maxSize={32}
-        className="flex min-h-0 min-w-0 flex-col border-r border-border/35 bg-card/40 px-3 pb-3 pt-0"
+        className="flex min-h-0 min-w-0 flex-col border-r border-chrome bg-card/40 px-3 pb-3 pt-0"
       >
         <div className="flex shrink-0 flex-col">
           <div className="flex h-11 items-center gap-2 px-1">
@@ -359,7 +367,7 @@ export default function App() {
           <Button
             variant="outline"
             size="sm"
-            className="mb-3 mt-4 h-8 w-full border-border/35 bg-transparent px-2.5 text-xs font-normal text-muted-foreground shadow-none hover:bg-muted/35 hover:text-foreground"
+            className="mb-3 mt-4 h-8 w-full border-chrome bg-transparent px-2.5 text-xs font-normal text-muted-foreground shadow-none hover:bg-muted/35 hover:text-foreground"
             onClick={() => {
               if (ready) newSession();
               setShowHome(true);
@@ -368,7 +376,7 @@ export default function App() {
           >
             New chat
           </Button>
-          <Separator className="bg-border/40" />
+          <Separator className="bg-chrome-handle" />
         </div>
 
         <ResizablePanelGroup
@@ -421,7 +429,7 @@ export default function App() {
           </ResizablePanel>
         </ResizablePanelGroup>
 
-        <div className="mt-2 shrink-0 border-t border-border/35 pt-2">
+        <div className="mt-2 shrink-0 border-t border-chrome pt-2">
           {ready ? (
             <SessionStatsCluster
               layout="sidebar"
@@ -456,7 +464,7 @@ export default function App() {
       <ResizableHandle withHandle />
 
       <ResizablePanel defaultSize={83} minSize={45} className="flex min-h-0 min-w-0 flex-col">
-        <header className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border/35 px-4">
+        <header className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-chrome px-4">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <Button
               variant="link"
@@ -560,7 +568,7 @@ export default function App() {
                   {QUICK_ACTIONS.map((card) => (
                     <Card
                       key={card.title}
-                      className="cursor-pointer border-border/35 text-left shadow-none transition-colors hover:bg-accent/40"
+                      className="cursor-pointer border-chrome text-left shadow-none transition-colors hover:bg-accent/40"
                       onClick={() => runQuickAction(card.prompt)}
                     >
                       <CardHeader className="p-4">
@@ -572,7 +580,12 @@ export default function App() {
                 </div>
               </div>
             )}
-            <div className="scrollbar-shadcn min-h-0 w-full flex-1 overflow-y-auto px-6 pb-24 pt-4" ref={logRef}>
+            <div className="relative min-h-0 flex flex-1 flex-col">
+              <div
+                className="scrollbar-shadcn min-h-0 w-full flex-1 overflow-y-auto px-6 pb-24 pt-4"
+                ref={logRef}
+                onScroll={handleScroll}
+              >
               {ready && (ready.resumed || ready.priorLlmMessages > 0) && (
                 <Alert className="mb-4 border-border/45 bg-muted/25">
                   <AlertTitle>Continuing a saved session</AlertTitle>
@@ -610,12 +623,31 @@ export default function App() {
                 liveActivity={liveActivity}
                 busy={busy}
               />
+              </div>
+              {showJumpToBottom ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  className="absolute bottom-5 right-5 z-20 h-9 w-9 rounded-full border border-chrome bg-card/95 shadow-md backdrop-blur-sm hover:bg-accent/60"
+                  title="Scroll to latest output"
+                  aria-label="Scroll to latest output"
+                  onClick={() => scrollToBottom("smooth")}
+                >
+                  <ChevronDown className="h-5 w-5" />
+                </Button>
+              ) : null}
             </div>
           </ResizablePanel>
         </ResizablePanelGroup>
 
-        <Dialog open={!!confirm} onOpenChange={(open) => !open && respondConfirm(false)}>
-          <DialogContent className="max-w-lg">
+        <Dialog open={!!confirm}>
+          <DialogContent
+            className="max-w-lg"
+            showClose={false}
+            onInteractOutside={(e) => e.preventDefault()}
+            onEscapeKeyDown={(e) => e.preventDefault()}
+          >
             <DialogHeader>
               <DialogTitle>{confirm?.title}</DialogTitle>
               <DialogDescription asChild>
@@ -624,6 +656,9 @@ export default function App() {
                 </pre>
               </DialogDescription>
             </DialogHeader>
+            <p className="text-xs text-muted-foreground">
+              mAgent is waiting for your choice. Use Deny or Allow — clicking outside will not dismiss this prompt.
+            </p>
             <DialogFooter className="gap-2 sm:gap-0">
               <Button variant="outline" onClick={() => respondConfirm(false)}>
                 Deny
@@ -638,7 +673,7 @@ export default function App() {
           </DialogContent>
         </Dialog>
 
-        <footer className="shrink-0 border-t border-border/35 bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+        <footer className="shrink-0 border-t border-chrome bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80">
           <div className="flex w-full flex-wrap items-center gap-2 pb-2">
             <ChipMenu
               value={mode}
@@ -678,7 +713,7 @@ export default function App() {
             )}
           </div>
           <form
-            className="flex w-full items-end gap-2 rounded-xl border border-border/40 bg-card/50 px-2 py-1.5 shadow-none"
+            className="flex w-full items-end gap-2 rounded-xl border border-chrome bg-card/70 px-2 py-1.5 shadow-[inset_0_1px_0_0_hsl(var(--chrome)/0.06)]"
             onSubmit={onSubmit}
           >
             <Button
