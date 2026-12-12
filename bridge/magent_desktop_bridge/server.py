@@ -11,7 +11,9 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.middleware.cors import CORSMiddleware
+
+from magent_desktop_bridge.auth import BridgeAuthMiddleware, require_ws_auth
+from magent_desktop_bridge.version_info import version_payload
 
 from core.execution_loop import AgentRunResult, AgentSession
 from core.persist_ui import report_persist_to_ui
@@ -298,6 +300,7 @@ class SessionHub:
         threading.Thread(target=worker, name="magent-turn", daemon=True).start()
 
     def cancel(self) -> None:
+        self.broker.deny_all_pending()
         if self.session:
             self.session.signal_cancel()
 
@@ -305,15 +308,13 @@ class SessionHub:
 def create_app(hub: SessionHub) -> FastAPI:
     app = FastAPI(title="mAgent Desktop Bridge")
     app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],
-        allow_methods=["*"],
-        allow_headers=["*"],
+        BridgeAuthMiddleware,
+        skip_paths=frozenset({"/health"}),
     )
 
     @app.get("/health")
     def health() -> dict[str, str]:
-        return {"status": "ok", "service": "magent-desktop-bridge"}
+        return {"status": "ok", "service": "magent-desktop-bridge", **version_payload()}
 
     @app.get("/api/settings")
     def http_settings() -> dict[str, Any]:
@@ -352,9 +353,10 @@ def create_app(hub: SessionHub) -> FastAPI:
 
     @app.websocket("/ws")
     async def ws_endpoint(ws: WebSocket) -> None:
-        await ws.accept()
+        await require_ws_auth(ws)
         loop = asyncio.get_running_loop()
         hub.bind_ws(ws, loop)
+        await hub.send({"type": "hello", **version_payload()})
         if hub.session:
 
             async def _sync_client() -> None:
@@ -393,6 +395,12 @@ def _session_rows_for_hub(hub: SessionHub) -> list[dict[str, str]]:
     return list_sessions(workspace=str(hub.session.workspace))
 
 
+def _session_mutation_blocked(hub: SessionHub) -> str | None:
+    if hub._busy:
+        return "Session is busy — wait for the current turn or cancel first."
+    return None
+
+
 async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
     mtype = msg.get("type")
     if mtype == "sync":
@@ -401,6 +409,10 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
         return
 
     if mtype == "init":
+        busy = _session_mutation_blocked(hub)
+        if busy:
+            await hub.send({"type": "error", "message": busy})
+            return
         ws_path = Path(str(msg.get("workspace", ""))).expanduser()
         if not ws_path.is_dir():
             await hub.send({"type": "error", "message": f"Workspace not found: {ws_path}"})
@@ -461,6 +473,10 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
         return
 
     if mtype == "delete_session":
+        busy = _session_mutation_blocked(hub)
+        if busy:
+            await hub.send({"type": "error", "message": busy})
+            return
         sid = str(msg.get("session_id", "")).strip()
         err = delete_session_record(sid)
         if err:
@@ -486,6 +502,10 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
         return
 
     if mtype == "delete_all_sessions":
+        busy = _session_mutation_blocked(hub)
+        if busy:
+            await hub.send({"type": "error", "message": busy})
+            return
         ws = str(msg.get("workspace") or "").strip()
         if not ws and hub.session:
             ws = str(hub.session.workspace)
@@ -518,7 +538,7 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
         ok = bool(msg.get("ok"))
         allow_always = bool(msg.get("allow_always"))
         hub.broker.resolve(str(msg.get("id", "")), ok, allow_always)
-        if ok and allow_always and hub.session:
+        if ok and allow_always and hub.session and msg.get("escalates_to_full"):
             hub.session.full_shell_auto_allow = True
             hub.session.permission = config.PermissionMode.FULL
             if hub.ui:
@@ -629,6 +649,10 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
         return
 
     if mtype == "set_workspace":
+        busy = _session_mutation_blocked(hub)
+        if busy:
+            await hub.send({"type": "error", "message": busy})
+            return
         if not hub.session:
             await hub.send({"type": "error", "message": "Send init first"})
             return
@@ -655,6 +679,10 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
         return
 
     if mtype == "new_session":
+        busy = _session_mutation_blocked(hub)
+        if busy:
+            await hub.send({"type": "error", "message": busy})
+            return
         if not hub.session:
             await hub.send({"type": "error", "message": "Send init first"})
             return
@@ -667,6 +695,8 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
         s.session_record = rec
         s.token_totals.reset()
         s.messages = []
+        s.paths_read_session.clear()
+        s.path_read_digests_session.clear()
         s.backups = BackupStore(s.workspace)
         _rebuild_messages(s)
         if hub.incognito:

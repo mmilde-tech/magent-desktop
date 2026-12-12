@@ -3,6 +3,7 @@ import { ChevronRight, File, Folder, RefreshCw } from "lucide-react";
 import { Button } from "./ui/button";
 import { ScrollArea } from "./ui/scroll-area";
 import { cn } from "../lib/utils";
+import { bridgeFetch } from "../lib/bridgeClient";
 
 export type TreeNode = {
   path: string;
@@ -30,7 +31,7 @@ export function FileExplorer({ ready, workspace, onOpenFile }: Props) {
     }
     try {
       const base = await window.magentDesktop.getBridgeHttp();
-      const res = await fetch(`${base}/api/workspace/tree`);
+      const res = await bridgeFetch(`${base}/api/workspace/tree`);
       const data = await res.json();
       if (data.error) {
         setError(data.error);

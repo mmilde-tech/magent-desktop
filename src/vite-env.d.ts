@@ -6,6 +6,7 @@ interface MagentDesktopApi {
   ensureBridge: () => Promise<boolean>;
   getBridgeUrl: () => Promise<string>;
   getBridgeHttp: () => Promise<string>;
+  getBridgeToken: () => Promise<string>;
   openExternal: (url: string) => Promise<void>;
   defaultWorkspace: () => Promise<string>;
   getSetupStatus: () => Promise<{

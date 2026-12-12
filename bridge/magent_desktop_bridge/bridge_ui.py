@@ -44,6 +44,7 @@ class BridgeAgentUI:
     emit: EmitFn
     confirm: ConfirmFn
     confirm_project_test: ProjectTestFn
+    broker: ConfirmBroker | None = None
     full_shell_auto_allow: bool = False
     token_totals_provider: TokenTotalsFn | None = None
     context_snapshot_provider: ContextSnapFn | None = None
@@ -209,6 +210,7 @@ class BridgeAgentUI:
         path_crosscheck: str | None = None,
         explore_read_turn: bool = False,
         mode_footer: str | None = None,
+        fuzzy_edits: list[dict[str, str]] | None = None,
     ) -> None:
         from core.turn_completion import format_turn_completion_block
 
@@ -217,6 +219,7 @@ class BridgeAgentUI:
             trust,
             path_crosscheck=path_crosscheck,
             explore_read_turn=explore_read_turn,
+            fuzzy_edits=fuzzy_edits,
         )
         gates = [{"label": label, "status": status} for label, status in trust.gate_rows()]
         self._event(
@@ -235,6 +238,16 @@ class BridgeAgentUI:
     def confirm_full_shell(self, reason: str) -> bool:
         if self.full_shell_auto_allow:
             return True
+        if self.broker:
+            return bool(
+                self.broker.request(
+                    "FULL access",
+                    reason,
+                    True,
+                    escalates_to_full=True,
+                    allow_always_label="Allow always (full shell for this session)",
+                ).get("ok")
+            )
         return self.confirm("FULL access", reason, True)
 
     def confirm_project_test_run(self, reason: str, command: str) -> str:
@@ -315,7 +328,15 @@ class ConfirmBroker:
             if self._last_request and self._pending:
                 send(dict(self._last_request))
 
-    def request(self, title: str, body: str, allow_always: bool) -> dict[str, Any]:
+    def request(
+        self,
+        title: str,
+        body: str,
+        allow_always: bool,
+        *,
+        escalates_to_full: bool = False,
+        allow_always_label: str | None = None,
+    ) -> dict[str, Any]:
         if not self._send:
             return {"ok": False, "allow_always": False}
         req_id = uuid.uuid4().hex[:12]
@@ -326,6 +347,13 @@ class ConfirmBroker:
             "title": title,
             "body": body,
             "allow_always": allow_always,
+            "escalates_to_full": escalates_to_full,
+            "allow_always_label": allow_always_label
+            or (
+                "Allow always (full shell for this session)"
+                if escalates_to_full
+                else "Allow always"
+            ),
         }
         with self._lock:
             self._pending[req_id] = ev
@@ -344,6 +372,14 @@ class ConfirmBroker:
             if self._last_request and self._last_request.get("id") == req_id:
                 self._last_request = None
         return result
+
+    def deny_all_pending(self) -> None:
+        with self._lock:
+            for req_id, ev in list(self._pending.items()):
+                self._results[req_id] = {"ok": False, "allow_always": False}
+                ev.set()
+            self._pending.clear()
+            self._last_request = None
 
     def resolve(self, req_id: str, ok: bool, allow_always: bool = False) -> bool:
         with self._lock:
@@ -374,4 +410,6 @@ def make_ui(
             return "always"
         return "once"
 
-    return BridgeAgentUI(emit=emit, confirm=_confirm, confirm_project_test=_project_test)
+    ui = BridgeAgentUI(emit=emit, confirm=_confirm, confirm_project_test=_project_test)
+    ui.broker = broker
+    return ui

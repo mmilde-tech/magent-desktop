@@ -8,6 +8,7 @@ import { ScrollArea } from "./ui/scroll-area";
 import { Separator } from "./ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { DESKTOP_VERSION } from "../build-info";
+import { bridgeFetch } from "../lib/bridgeClient";
 
 type EnvHints = Record<string, string>;
 
@@ -29,7 +30,7 @@ export function SettingsPanel({ open, onClose, settings, onLoad, onSet, onReset 
       onLoad();
       window.magentDesktop.getBridgeHttp().then(async (base) => {
         try {
-          const res = await fetch(`${base}/api/env-hints`);
+          const res = await bridgeFetch(`${base}/api/env-hints`);
           setEnvHints(await res.json());
         } catch {
           setEnvHints(null);

@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from security.protected_paths import protected_path_reason_resolved
+
 SKIP_DIRS = {
     ".git",
     "node_modules",
@@ -47,7 +49,9 @@ TEXT_EXTENSIONS = {
 def _safe_rel(workspace: Path, rel: str) -> Path | None:
     base = workspace.resolve()
     target = (base / rel.replace("\\", "/").lstrip("/")).resolve()
-    if not str(target).startswith(str(base)):
+    try:
+        target.relative_to(base)
+    except ValueError:
         return None
     return target
 
@@ -119,6 +123,9 @@ def read_text_file(workspace: Path, rel: str, *, max_bytes: int = 400_000) -> di
     target = _safe_rel(workspace, rel)
     if target is None:
         return {"error": "path outside workspace"}
+    blocked = protected_path_reason_resolved(workspace, rel)
+    if blocked:
+        return {"error": blocked, "path": rel}
     if not target.is_file():
         return {"error": "not a file"}
     try:

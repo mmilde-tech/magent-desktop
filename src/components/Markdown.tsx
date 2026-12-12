@@ -15,7 +15,22 @@ const components: Components = {
   blockquote: ({ children }) => <blockquote className="md-blockquote">{children}</blockquote>,
   hr: () => <hr className="md-hr" />,
   a: ({ href, children }) => (
-    <a className="md-link" href={href} target="_blank" rel="noopener noreferrer">
+    <a
+      className="md-link"
+      href={href}
+      onClick={(e) => {
+        if (!href) return;
+        try {
+          const u = new URL(href);
+          if (u.protocol === "http:" || u.protocol === "https:") {
+            e.preventDefault();
+            void window.magentDesktop.openExternal(href);
+          }
+        } catch {
+          /* ignore */
+        }
+      }}
+    >
       {children}
     </a>
   ),

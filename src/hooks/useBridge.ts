@@ -47,6 +47,8 @@ export type ConfirmRequest = {
   title: string;
   body: string;
   allow_always: boolean;
+  escalates_to_full?: boolean;
+  allow_always_label?: string;
 };
 
 export type ReadyState = {
@@ -306,12 +308,31 @@ export function useBridge() {
         });
         return;
       }
+      if (type === "hello") {
+        const proto = String(msg.protocol_version || "");
+        const bridgeVer = String(msg.bridge_version || "");
+        if (proto && proto !== "1") {
+          setBridgeError(`Bridge protocol mismatch (${proto}). Restart mAgent Desktop.`);
+        } else if (bridgeVer) {
+          setBridgeError(null);
+        }
+        return;
+      }
       if (type === "confirm_request") {
         setConfirm({
           id: String(msg.id),
           title: String(msg.title),
           body: String(msg.body),
           allow_always: Boolean(msg.allow_always),
+          escalates_to_full: Boolean(msg.escalates_to_full),
+          allow_always_label: msg.allow_always_label ? String(msg.allow_always_label) : undefined,
+        });
+        return;
+      }
+      if (type === "busy_prompt") {
+        append({
+          kind: "status",
+          text: "Agent busy — choose queue, interrupt, or wait in the dialog.",
         });
         return;
       }
@@ -425,6 +446,31 @@ export function useBridge() {
             name: String(msg.name),
             detail: String(msg.args || ""),
           });
+        } else if (ev === "tool_result") {
+          const res = (msg.result as { success?: boolean; error?: string }) || {};
+          const ok = Boolean(res.success);
+          const err = String(res.error || "");
+          append({
+            kind: "status",
+            text: ok
+              ? `Tool ${String(msg.name)} finished OK.`
+              : `Tool ${String(msg.name)} failed${err ? `: ${err.slice(0, 200)}` : "."}`,
+          });
+        } else if (ev === "gate" || ev === "read_before_edit") {
+          const lines = (msg.lines as string[]) || [];
+          if (lines.length) {
+            append({ kind: "status", text: lines.slice(0, 6).join("\n") });
+          }
+        } else if (ev === "help") {
+          append({ kind: "status", text: String(msg.message || "Type /help in the composer.") });
+        } else if (ev === "memory") {
+          append({
+            kind: "status",
+            text: `Memory — ${String(msg.title || "")}\n${String(msg.body || "").slice(0, 1200)}`,
+          });
+        } else if (ev === "timeline" || ev === "fix_plan") {
+          const label = String(msg.label || msg.state || "").slice(0, 400);
+          if (label) append({ kind: "status", text: label });
         } else if (ev === "edit_diff") {
           markModelEngaged();
           const info = (msg.info as Record<string, unknown>) || {};
@@ -534,7 +580,17 @@ export function useBridge() {
         if (!isLiveSocket()) return;
         setConnected(true);
         setBridgeError(null);
-        if (readyRef.current) {
+        const r = readyRef.current;
+        if (r?.workspace) {
+          ws.send(
+            JSON.stringify({
+              type: "init",
+              workspace: r.workspace,
+              resume: r.session_id || undefined,
+              no_analyze: true,
+            }),
+          );
+        } else if (r) {
           ws.send(JSON.stringify({ type: "sync" }));
         }
         done(true);
@@ -690,6 +746,7 @@ export function useBridge() {
         id: confirm.id,
         ok,
         allow_always: allowAlways,
+        escalates_to_full: confirm.escalates_to_full && allowAlways,
       });
       setConfirm(null);
     },

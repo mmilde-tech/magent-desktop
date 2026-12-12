@@ -32,8 +32,7 @@ import {
 import { ChatPromptInput } from "./components/ChatPromptInput";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./components/ui/resizable";
 import { Separator } from "./components/ui/separator";
-import { MaterialSymbol } from "./components/MaterialSymbol";
-import { ChevronDown, Paperclip, Send, Square } from "lucide-react";
+import { ChevronDown, Command, Paperclip, Send, Settings, Square } from "lucide-react";
 
 const QUICK_ACTIONS = [
   {
@@ -444,7 +443,7 @@ export default function App() {
               className="h-8 w-full justify-start gap-2 px-2 text-xs font-normal text-muted-foreground hover:text-foreground"
               onClick={() => setPaletteOpen(true)}
             >
-              <MaterialSymbol name="keyboard_command_key" className="!text-[1.125rem] text-muted-foreground" />
+              <Command className="h-4 w-4 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1 truncate text-left">Commands</span>
               <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground/70">Ctrl+K</span>
             </Button>
@@ -454,7 +453,7 @@ export default function App() {
               className="h-8 w-full justify-start gap-2 px-2 text-xs font-normal text-muted-foreground hover:text-foreground"
               onClick={() => setSettingsOpen(true)}
             >
-              <MaterialSymbol name="settings" className="!text-[1.125rem] text-muted-foreground" />
+              <Settings className="h-4 w-4 shrink-0 text-muted-foreground" />
               Settings
             </Button>
           </div>
@@ -665,7 +664,7 @@ export default function App() {
               </Button>
               {confirm?.allow_always && (
                 <Button variant="secondary" onClick={() => respondConfirm(true, true)}>
-                  Allow always
+                  {confirm.allow_always_label || "Allow always"}
                 </Button>
               )}
               <Button onClick={() => respondConfirm(true)}>Allow</Button>

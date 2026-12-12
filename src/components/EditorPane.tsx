@@ -1,5 +1,9 @@
-import Editor from "@monaco-editor/react";
+import Editor, { loader } from "@monaco-editor/react";
+import * as monaco from "monaco-editor";
 import { useEffect, useState } from "react";
+import { bridgeFetch } from "../lib/bridgeClient";
+
+loader.config({ monaco });
 import { Button } from "./ui/button";
 import { X } from "lucide-react";
 
@@ -28,7 +32,9 @@ export function EditorPane({ open, filePath, workspace, onClose }: Props) {
       setError(null);
       try {
         const base = await window.magentDesktop.getBridgeHttp();
-        const res = await fetch(`${base}/api/workspace/file?path=${encodeURIComponent(filePath)}`);
+        const res = await bridgeFetch(
+          `${base}/api/workspace/file?path=${encodeURIComponent(filePath)}`,
+        );
         const data = await res.json();
         if (cancelled) return;
         if (data.error) {

@@ -1,7 +1,9 @@
 const { app, BrowserWindow, dialog, ipcMain, shell, Menu, nativeImage } = require("electron");
 const { spawn } = require("child_process");
+const crypto = require("crypto");
 const path = require("path");
 const fs = require("fs");
+const pkg = require("../package.json");
 
 const BRIDGE_HOST = "127.0.0.1";
 const BRIDGE_PORT = 18742;
@@ -13,6 +15,8 @@ if (process.platform === "win32") {
 
 let mainWindow = null;
 let bridgeProc = null;
+const bridgeToken = crypto.randomBytes(32).toString("base64url");
+const EXPECTED_BRIDGE_PROTOCOL = "1";
 
 function zoomStorePath() {
   return path.join(app.getPath("userData"), "zoom-level.json");
@@ -181,29 +185,67 @@ function bridgePython() {
   return firstExistingPython();
 }
 
+function bridgeLogPath() {
+  return path.join(app.getPath("userData"), "logs", "bridge.log");
+}
+
+function appendBridgeLog(chunk) {
+  try {
+    const dest = bridgeLogPath();
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.appendFileSync(dest, chunk);
+  } catch {
+    /* ignore */
+  }
+}
+
+function readBridgeLogTail(maxLines = 36) {
+  try {
+    const lines = fs.readFileSync(bridgeLogPath(), "utf8").split(/\r?\n/);
+    return lines.slice(-maxLines).join("\n");
+  } catch {
+    return "";
+  }
+}
+
 function showBridgeSetupError(err) {
   const py = bridgePython();
+  const tail = readBridgeLogTail();
   const msg =
     `Cannot start the mAgent Python bridge.\n\n` +
     `${err && err.message ? err.message : err}\n\n` +
     `Python tried: ${py}\n` +
-    `Core path: ${magentCorePath()}\n\n` +
+    `Core path: ${magentCorePath()}\n` +
+    `Log: ${bridgeLogPath()}\n\n` +
+    (tail ? `--- bridge log (tail) ---\n${tail}\n\n` : "") +
     `Fix: open PowerShell and run:\n` +
-    `  cd E:\\work\\magent-desktop\n` +
+    `  cd ${projectRoot()}\n` +
     `  .\\scripts\\setup.ps1\n\n` +
-    `Terminal mAgent (E:\\work\\magent) is unchanged.`;
+    `Terminal mAgent is unchanged.`;
   dialog.showErrorBox("mAgent Desktop", msg);
 }
 
-async function bridgeHealthOk() {
+async function bridgeHealthDetailed() {
   try {
     const res = await fetch(`http://${BRIDGE_HOST}:${BRIDGE_PORT}/health`, {
       signal: AbortSignal.timeout(5000),
     });
-    return res.ok;
+    if (!res.ok) return { ok: false, mismatch: false };
+    const body = await res.json();
+    const proto = String(body.protocol_version || "");
+    const bridgeVer = String(body.bridge_version || "");
+    if (!proto) return { ok: false, mismatch: true, body };
+    const mismatch =
+      proto !== EXPECTED_BRIDGE_PROTOCOL || (bridgeVer && bridgeVer !== String(pkg.version));
+    return { ok: !mismatch, mismatch, body };
   } catch {
-    return false;
+    return { ok: false, mismatch: false };
   }
+}
+
+async function bridgeHealthOk() {
+  const h = await bridgeHealthDetailed();
+  return h.ok;
 }
 
 function startBridge() {
@@ -222,6 +264,7 @@ function startBridge() {
     ...process.env,
     PYTHONUTF8: "1",
     MAGENT_DESKTOP_BRIDGE: "1",
+    MAGENT_DESKTOP_BRIDGE_TOKEN: bridgeToken,
     PYTHONPATH: [core, bridge, process.env.PYTHONPATH].filter(Boolean).join(path.delimiter),
   };
 
@@ -243,9 +286,11 @@ function startBridge() {
   });
 
   bridgeProc.stdout.on("data", (d) => {
+    appendBridgeLog(`[stdout] ${d}`);
     if (isDev) process.stdout.write(`[bridge] ${d}`);
   });
   bridgeProc.stderr.on("data", (d) => {
+    appendBridgeLog(`[stderr] ${d}`);
     if (isDev) process.stderr.write(`[bridge] ${d}`);
   });
   bridgeProc.on("exit", (code) => {
@@ -272,6 +317,7 @@ function magentPythonEnv() {
       ...process.env,
       PYTHONUTF8: "1",
       MAGENT_DESKTOP_BRIDGE: "1",
+      MAGENT_DESKTOP_BRIDGE_TOKEN: bridgeToken,
       PYTHONPATH: [core, bridge, process.env.PYTHONPATH].filter(Boolean).join(path.delimiter),
     },
     cwd: bridge,
@@ -403,6 +449,31 @@ function createWindow() {
   });
   installEditableContextMenu(wc, mainWindow);
 
+  wc.setWindowOpenHandler(({ url }) => {
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        void shell.openExternal(url);
+      }
+    } catch {
+      /* ignore */
+    }
+    return { action: "deny" };
+  });
+  wc.on("will-navigate", (event, url) => {
+    if (isDev && url.startsWith("http://127.0.0.1:5173")) return;
+    if (url.startsWith("file://")) return;
+    event.preventDefault();
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        void shell.openExternal(url);
+      }
+    } catch {
+      /* ignore */
+    }
+  });
+
   if (isDev) {
     mainWindow.loadURL("http://127.0.0.1:5173");
   } else {
@@ -419,9 +490,34 @@ async function waitForBridge(maxMs = 45000) {
   return false;
 }
 
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+    }
+  });
+}
+
+app.on("before-quit", (event) => {
+  if (shuttingDown) return;
+  event.preventDefault();
+  shuttingDown = true;
+  void (async () => {
+    await stopModelServers();
+    stopBridge();
+    app.exit(0);
+  })();
+});
+
 app.whenReady().then(async () => {
   applyApplicationMenu();
-  if (!(await bridgeHealthOk())) {
+  const health = await bridgeHealthDetailed();
+  if (!health.ok) {
+    if (health.mismatch && bridgeProc) stopBridge();
     startBridge();
   }
   const ok = await waitForBridge();
@@ -464,7 +560,12 @@ ipcMain.handle("ensure-bridge", async () => {
   return waitForBridge(20000);
 });
 
-ipcMain.handle("get-bridge-url", () => `ws://${BRIDGE_HOST}:${BRIDGE_PORT}/ws`);
+ipcMain.handle("get-bridge-url", () => {
+  const q = encodeURIComponent(bridgeToken);
+  return `ws://${BRIDGE_HOST}:${BRIDGE_PORT}/ws?token=${q}`;
+});
+
+ipcMain.handle("get-bridge-token", () => bridgeToken);
 
 ipcMain.handle("get-bridge-http", () => `http://${BRIDGE_HOST}:${BRIDGE_PORT}`);
 
