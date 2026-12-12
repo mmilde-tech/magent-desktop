@@ -1,5 +1,7 @@
+import { useState, type Key } from "react";
 import type { ChatItem } from "../hooks/useBridge";
 import { cn } from "../lib/utils";
+import { UserMessageBlock } from "./UserMessageBlock";
 import { CollapsiblePanel } from "./CollapsiblePanel";
 import { EditDiffBlock } from "./EditDiffBlock";
 import { Markdown } from "./Markdown";
@@ -44,6 +46,7 @@ export function ChatTranscript({
 
   const busyLabel = liveBusyLabel(busy, items, lastStatusIndex, liveActivity, liveStream);
   const showLiveFooter = Boolean(busyLabel || liveStream || liveActivity || busy);
+  const [userSticky, setUserSticky] = useState<Record<Key, boolean>>({});
 
   return (
     <div className="chat-transcript pb-2">
@@ -52,7 +55,10 @@ export function ChatTranscript({
           key={i}
           className={cn(
             "chat-message",
-            item.kind === "user" && "chat-message-user chat-message-user-sticky",
+            item.kind === "user" && "chat-message-user",
+            item.kind === "user" &&
+              (userSticky[i] !== false) &&
+              "chat-message-user-sticky",
             item.kind === "agent" && "chat-message-agent",
             item.kind === "tool" && "chat-activity-gap",
             item.kind === "edit_diff" && "chat-activity-gap",
@@ -63,12 +69,14 @@ export function ChatTranscript({
           )}
         >
           {item.kind === "user" && (
-            <>
-              <p className="chat-message-label text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                You
-              </p>
-              <Markdown text={item.text} />
-            </>
+            <UserMessageBlock
+              text={item.text}
+              onStickyAllowed={(allowed) =>
+                setUserSticky((prev) =>
+                  prev[i] === allowed ? prev : { ...prev, [i]: allowed },
+                )
+              }
+            />
           )}
           {item.kind === "agent" && (
             <>

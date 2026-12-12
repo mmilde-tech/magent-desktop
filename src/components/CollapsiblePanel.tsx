@@ -8,6 +8,8 @@ type Props = {
   title: ReactNode;
   meta?: ReactNode;
   defaultOpen?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   variant?: "tool" | "edit" | "neutral";
   children: ReactNode;
   scrollMaxHeight?: string;
@@ -17,11 +19,15 @@ export function CollapsiblePanel({
   title,
   meta,
   defaultOpen = false,
+  open: openProp,
+  onOpenChange,
   variant = "neutral",
   children,
   scrollMaxHeight = "280px",
 }: Props) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [openInternal, setOpenInternal] = useState(defaultOpen);
+  const open = openProp ?? openInternal;
+  const setOpen = onOpenChange ?? setOpenInternal;
 
   return (
     <Collapsible
