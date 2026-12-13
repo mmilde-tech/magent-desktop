@@ -69,9 +69,8 @@ const PERMS = [
   { id: "full", label: "Full" },
 ];
 
-function shortModel(id: string) {
-  const tail = id.split("/").pop() || id;
-  return tail.length > 36 ? `${tail.slice(0, 33)}…` : tail;
+function modelDisplayName(id: string) {
+  return id.split("/").pop() || id;
 }
 
 export default function App() {
@@ -199,7 +198,7 @@ export default function App() {
       : []
   ).map((m) => ({
     id: m.id,
-    label: shortModel(m.id),
+    label: modelDisplayName(m.id),
     hint: m.loaded ? "loaded" : undefined,
   }));
 
@@ -693,7 +692,8 @@ export default function App() {
               onChange={(id) => (ready ? setPermission(id) : setPendingPermission(id))}
             />
             <ChipMenu
-              className="model-select"
+              variant="model"
+              className="model-select min-w-0 flex-1"
               value={activeModelId}
               options={modelOptions}
               placeholder={connected ? "No models — start llama-server" : "Bridge offline"}

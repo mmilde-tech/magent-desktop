@@ -902,7 +902,7 @@ code {
 .chip-menu.model-select {
   flex: 1;
   min-width: 140px;
-  max-width: 280px;
+  max-width: 22rem;
 }
 
 .chip-menu-trigger {
