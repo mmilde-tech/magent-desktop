@@ -127,50 +127,15 @@ def _prepare_model_server() -> str | None:
 
 
 def list_models_payload(current_id: str) -> dict[str, Any]:
-    from core import llama_server
-    from core.user_settings import load_and_apply
+    from core.model_switch import list_models_payload as _list_models_payload
 
-    import config
-
-    load_and_apply()
-    config.refresh_vision_settings()
-    coder_health = llama_server._health_status(config.LM_STUDIO_HOST)
-    if coder_health == 200:
-        prep_err = None
-    else:
-        prep_err = llama_server.ensure_all_running()
-    if prep_err:
-        return {"error": prep_err, "models": []}
-    try:
-        llms = lmstudio.list_llms()
-    except Exception as exc:
-        return {"error": str(exc), "models": []}
-    return {
-        "models": [
-            {
-                "id": m.id,
-                "loaded": m.loaded,
-                "current": m.id == current_id,
-            }
-            for m in llms
-        ],
-        "current": current_id,
-    }
+    return _list_models_payload(current_id)
 
 
 def switch_model(session: AgentSession, model_id: str) -> str | None:
-    try:
-        llms = lmstudio.list_llms()
-        new_id = lmstudio.resolve_llm_choice(model_id, llms)
-    except Exception as exc:
-        return str(exc)
-    session.model_id = new_id
-    try:
-        lmstudio.ensure_model_loaded(new_id)
-    except Exception:
-        pass
-    session.persist()
-    return None
+    from core.model_switch import switch_session_model
+
+    return switch_session_model(session, model_id)
 
 
 def attach_image_path(session: AgentSession, source: Path) -> str | None:
