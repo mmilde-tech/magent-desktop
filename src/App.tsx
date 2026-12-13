@@ -697,8 +697,12 @@ export default function App() {
               value={activeModelId}
               options={modelOptions}
               placeholder={connected ? "No models — start llama-server" : "Bridge offline"}
-              disabled={!connected || modelOptions.length === 0}
-              title="Chat model on llama-server / LM Studio"
+              disabled={!connected || busy || modelOptions.length === 0}
+              title={
+                busy
+                  ? "Wait for the current turn to finish before switching models"
+                  : "Chat model on llama-server / LM Studio"
+              }
               onOpen={() => refreshModels()}
               onChange={(id) => (ready ? setModel(id) : setPendingModel(id))}
             />

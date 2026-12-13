@@ -248,6 +248,36 @@ async function bridgeHealthOk() {
   return h.ok;
 }
 
+function killProcessListeningOnPort(port) {
+  return new Promise((resolve) => {
+    if (process.platform !== "win32") {
+      resolve();
+      return;
+    }
+    const script = [
+      "$c = Get-NetTCPConnection -LocalPort",
+      String(port),
+      "-State Listen -ErrorAction SilentlyContinue | Select-Object -First 1;",
+      "if ($c) { Stop-Process -Id $c.OwningProcess -Force -ErrorAction SilentlyContinue }",
+    ].join(" ");
+    const child = spawn(
+      "powershell",
+      ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
+      { windowsHide: true },
+    );
+    child.on("exit", () => resolve());
+    child.on("error", () => resolve());
+    setTimeout(resolve, 4000);
+  });
+}
+
+async function replaceStaleBridgeListener() {
+  if (bridgeProc) return;
+  const health = await bridgeHealthDetailed();
+  if (!health.body) return;
+  await killProcessListeningOnPort(BRIDGE_PORT);
+}
+
 function startBridge() {
   if (bridgeProc) return;
   loadDesktopEnv();
@@ -515,10 +545,11 @@ app.on("before-quit", (event) => {
 
 app.whenReady().then(async () => {
   applyApplicationMenu();
+  await replaceStaleBridgeListener();
   const health = await bridgeHealthDetailed();
   if (!health.ok) {
     if (health.mismatch && bridgeProc) stopBridge();
-    startBridge();
+    if (!bridgeProc) startBridge();
   }
   const ok = await waitForBridge();
   if (!ok) {
@@ -554,7 +585,13 @@ ipcMain.handle("pick-workspace", async () => {
 });
 
 ipcMain.handle("ensure-bridge", async () => {
+  if (bridgeProc) {
+    if (await bridgeHealthOk()) return waitForBridge(5000);
+    stopBridge();
+  }
+  await replaceStaleBridgeListener();
   if (!(await bridgeHealthOk())) {
+    await killProcessListeningOnPort(BRIDGE_PORT);
     startBridge();
   }
   return waitForBridge(20000);

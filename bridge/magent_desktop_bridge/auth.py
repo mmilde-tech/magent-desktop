@@ -65,8 +65,12 @@ def require_http_auth(request: Request) -> None:
         raise HTTPException(status_code=403, detail="Invalid Host")
     if not _origin_ok(request):
         raise HTTPException(status_code=403, detail="Origin not allowed")
+    try:
+        expected = bridge_token()
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="Bridge token not configured") from None
     presented = _extract_token(request)
-    if not presented or not secrets.compare_digest(presented, bridge_token()):
+    if not presented or not secrets.compare_digest(presented, expected):
         raise HTTPException(status_code=401, detail="Bridge token required")
 
 
@@ -77,7 +81,12 @@ async def require_ws_auth(websocket: WebSocket) -> None:
     presented = websocket.query_params.get("token") or websocket.headers.get(
         "x-magent-bridge-token"
     )
-    if not presented or not secrets.compare_digest(presented, bridge_token()):
+    try:
+        expected = bridge_token()
+    except RuntimeError:
+        await websocket.close(code=1011)
+        raise HTTPException(status_code=503, detail="Bridge token not configured") from None
+    if not presented or not secrets.compare_digest(presented, expected):
         await websocket.close(code=4401)
         raise HTTPException(status_code=401, detail="Bridge token required")
     await websocket.accept()

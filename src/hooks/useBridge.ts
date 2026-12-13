@@ -338,6 +338,21 @@ export function useBridge() {
       }
       if (type === "error") {
         const text = String(msg.message);
+        if (text.includes("Send init first")) {
+          const r = readyRef.current;
+          const ws = wsRef.current;
+          if (r?.workspace && ws?.readyState === WebSocket.OPEN) {
+            ws.send(
+              JSON.stringify({
+                type: "init",
+                workspace: r.workspace,
+                resume: r.session_id || undefined,
+                no_analyze: true,
+              }),
+            );
+            return;
+          }
+        }
         initPendingRef.current = null;
         if (isLmConnectionError(text)) {
           setLmError(text);
@@ -595,12 +610,15 @@ export function useBridge() {
         }
         done(true);
       };
-      ws.onclose = () => {
+      ws.onclose = (ev) => {
         window.clearTimeout(connectTimer);
         if (!isLiveSocket()) return;
         if (!intentionalCloseRef.current) {
           setConnected(false);
           setBusy(false);
+          if (ev.code === 4401 || ev.code === 4403) {
+            void window.magentDesktop.ensureBridge();
+          }
         }
         done(false);
       };

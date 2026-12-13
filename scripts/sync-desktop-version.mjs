@@ -16,4 +16,13 @@ export const UI_BUILD_LABEL = ${JSON.stringify(`Desktop ${version}`)};
 `;
 
 fs.writeFileSync(path.join(root, "src", "build-info.ts"), out, "utf8");
+
+const versionInfoPy = path.join(root, "bridge", "magent_desktop_bridge", "version_info.py");
+let py = fs.readFileSync(versionInfoPy, "utf8");
+py = py.replace(
+  /BRIDGE_PACKAGE_VERSION = "[^"]+"/,
+  `BRIDGE_PACKAGE_VERSION = ${JSON.stringify(version)}`,
+);
+fs.writeFileSync(versionInfoPy, py, "utf8");
+
 console.log("Desktop version:", version);

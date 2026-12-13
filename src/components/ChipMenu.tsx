@@ -54,6 +54,7 @@ export function ChipMenu({
           className={cn(
             "h-8 justify-between font-normal",
             isModel ? "max-w-[min(100%,22rem)] text-xs" : "max-w-[200px]",
+            disabled && "opacity-50",
             className,
           )}
         >

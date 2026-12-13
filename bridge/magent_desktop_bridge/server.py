@@ -620,6 +620,10 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
         if not hub.session:
             await hub.send({"type": "error", "message": "Send init first"})
             return
+        busy = _session_mutation_blocked(hub)
+        if busy:
+            await hub.send({"type": "error", "message": busy})
+            return
         err = await asyncio.to_thread(
             switch_model, hub.session, str(msg.get("model_id", ""))
         )
