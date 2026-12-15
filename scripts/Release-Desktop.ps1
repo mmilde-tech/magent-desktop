@@ -17,9 +17,10 @@ if (-not $SkipBuild) {
 
 & (Join-Path $Root "scripts\Archive-Old-Installers.ps1")
 
-$publishArgs = @()
-if ($Message) { $publishArgs += "-Message", $Message }
-if ($SkipPush) { $publishArgs += "-SkipPush" }
+# Hashtable splat: an array splat passes "-Message" as a positional value, not a parameter name.
+$publishArgs = @{}
+if ($Message) { $publishArgs.Message = $Message }
+if ($SkipPush) { $publishArgs.SkipPush = $true }
 & (Join-Path $Root "scripts\Publish-GitHub.ps1") @publishArgs
 
 Write-Host ""
