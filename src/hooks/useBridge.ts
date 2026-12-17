@@ -13,6 +13,9 @@ import {
 import { appendModeFooterToAgentText } from "../components/TurnCompletionBlock";
 import { parseContextMemory, type ContextMemory } from "../components/SessionContextMeter";
 
+/** A site a web_search / web_fetch result came from (Ask mode web search). */
+export type WebSource = { url: string; title: string };
+
 export type ChatItem =
   | { kind: "user"; text: string }
   | { kind: "agent"; text: string }
@@ -28,6 +31,7 @@ export type ChatItem =
       truncated?: boolean;
     }
   | { kind: "diff"; text: string }
+  | { kind: "sources"; sources: WebSource[] }
   | {
       kind: "turn_complete";
       modifiedPaths: string[];
@@ -147,6 +151,8 @@ export function useBridge() {
   const [items, setItems] = useState<ChatItem[]>([]);
   const [liveStream, setLiveStream] = useState("");
   const [liveActivity, setLiveActivity] = useState<string | null>(null);
+  /** Sites web search used so far this turn — shown beside the live "Thinking…" line. */
+  const [liveSources, setLiveSources] = useState<WebSource[]>([]);
   const [sessionTokens, setSessionTokens] = useState<SessionTokenTotals | null>(null);
   const [contextMemory, setContextMemory] = useState<ContextMemory | null>(null);
   const [sessions, setSessions] = useState<SessionRow[]>([]);
@@ -377,6 +383,7 @@ export function useBridge() {
       }
       if (type === "turn_done") {
         clearEphemeral();
+        setLiveSources([]);
         setBusy(false);
         if (wsRef.current?.readyState === WebSocket.OPEN) {
           wsRef.current.send(JSON.stringify({ type: "list_sessions" }));
@@ -448,6 +455,7 @@ export function useBridge() {
         } else if (ev === "turn_activity") {
           if (msg.phase === "begin") {
             setBusy(true);
+            setLiveSources([]);
           } else if (msg.phase === "end") {
             clearEphemeral();
             setModelEngaged(false);
@@ -455,6 +463,7 @@ export function useBridge() {
           }
         } else if (ev === "cancelled") {
           clearEphemeral();
+          setLiveSources([]);
           setModelEngaged(false);
           modelEngagedRef.current = false;
           setBusy(false);
@@ -473,7 +482,16 @@ export function useBridge() {
             detail: String(msg.args || ""),
           });
         } else if (ev === "tool_result") {
-          const res = (msg.result as { success?: boolean; error?: string }) || {};
+          const res =
+            (msg.result as { success?: boolean; error?: string; sources?: WebSource[] }) || {};
+          const found = (res.sources || []).filter((s) => /^https?:\/\//.test(s.url));
+          if (found.length) {
+            append({ kind: "sources", sources: found });
+            setLiveSources((prev) => {
+              const seen = new Set(prev.map((s) => s.url));
+              return [...prev, ...found.filter((s) => !seen.has(s.url))];
+            });
+          }
           const ok = Boolean(res.success);
           const err = String(res.error || "");
           append({
@@ -846,6 +864,7 @@ export function useBridge() {
     items,
     liveStream,
     liveActivity,
+    liveSources,
     sessionTokens,
     contextMemory,
     sessions,

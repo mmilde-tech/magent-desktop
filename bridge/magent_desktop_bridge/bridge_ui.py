@@ -175,6 +175,14 @@ class BridgeAgentUI:
             "success": result.get("success"),
             "error": str(result.get("error", ""))[:2000],
         }
+        sources = result.get("sources")
+        if isinstance(sources, list):
+            # Web search/fetch: which sites the answer draws on (shown as site icons).
+            safe["sources"] = [
+                {"url": str(s.get("url", ""))[:500], "title": str(s.get("title", ""))[:200]}
+                for s in sources[:10]
+                if isinstance(s, dict) and str(s.get("url", "")).startswith(("http://", "https://"))
+            ]
         self._event("tool_result", name=name, result=safe)
 
     def stream_token(self, token: str) -> None:

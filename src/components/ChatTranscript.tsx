@@ -1,5 +1,5 @@
 import { useState, type Key } from "react";
-import type { ChatItem } from "../hooks/useBridge";
+import type { ChatItem, WebSource } from "../hooks/useBridge";
 import { cn } from "../lib/utils";
 import { UserMessageBlock } from "./UserMessageBlock";
 import { CollapsiblePanel } from "./CollapsiblePanel";
@@ -10,6 +10,7 @@ import { MAgentWordmark } from "./MAgentWordmark";
 import { ActivityStatus } from "./ActivityStatus";
 import { TurnCompletionBlock } from "./TurnCompletionBlock";
 import { ShimmerText } from "./ShimmerText";
+import { SourceIcons } from "./SourceIcons";
 /** One live status line with shimmer while busy (Cursor-style). */
 function liveBusyLabel(
   busy: boolean,
@@ -32,11 +33,13 @@ export function ChatTranscript({
   items,
   liveStream,
   liveActivity,
+  liveSources = [],
   busy,
 }: {
   items: ChatItem[];
   liveStream: string;
   liveActivity: string | null;
+  liveSources?: WebSource[];
   busy: boolean;
 }) {
   const lastStatusIndex = items.reduce(
@@ -66,6 +69,7 @@ export function ChatTranscript({
             item.kind === "error" && "chat-activity-gap",
             item.kind === "turn_complete" && "chat-activity-gap",
             item.kind === "diff" && "chat-activity-gap",
+            item.kind === "sources" && "chat-activity-gap",
           )}
         >
           {item.kind === "user" && (
@@ -98,6 +102,12 @@ export function ChatTranscript({
             <p className="text-sm leading-relaxed text-destructive">{item.text}</p>
           )}
           {item.kind === "tool" && <ToolCallBlock name={item.name} detail={item.detail} />}
+          {item.kind === "sources" && (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span>Searched the web</span>
+              <SourceIcons sources={item.sources} />
+            </p>
+          )}
           {item.kind === "edit_diff" && (
             <EditDiffBlock
               path={item.path}
@@ -135,9 +145,12 @@ export function ChatTranscript({
       {showLiveFooter && (
         <div className="chat-message chat-message-agent mt-3">
           {busyLabel && (
-            <ShimmerText as="p" active={busy} className="mb-2 block text-sm text-muted-foreground">
-              {busyLabel}
-            </ShimmerText>
+            <div className="mb-2 flex items-center gap-3">
+              <ShimmerText as="p" active={busy} className="block text-sm text-muted-foreground">
+                {busyLabel}
+              </ShimmerText>
+              {busy && liveSources.length > 0 && <SourceIcons sources={liveSources} size={18} label="" />}
+            </div>
           )}
           {liveStream ? (
             <div className={cn(busy && "live-stream-busy border-l-2 border-border/55 pl-3")}>

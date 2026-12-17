@@ -32,7 +32,7 @@ import {
 import { ChatPromptInput } from "./components/ChatPromptInput";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./components/ui/resizable";
 import { Separator } from "./components/ui/separator";
-import { ChevronDown, Command, Paperclip, Send, Settings, Square } from "lucide-react";
+import { ChevronDown, Command, Globe, Paperclip, Send, Settings, Square } from "lucide-react";
 
 const QUICK_ACTIONS = [
   {
@@ -82,6 +82,7 @@ export default function App() {
     items,
     liveStream,
     liveActivity,
+    liveSources,
     sessionTokens,
     contextMemory,
     sessions,
@@ -206,6 +207,13 @@ export default function App() {
 
   const activeModelId = ready?.model_id || pendingModel || modelOptions[0]?.id || "";
 
+  // Ask-mode web search switch (core setting web_search_ask; Agent mode never searches).
+  const webSearchOn = Boolean(
+    settings?.categories
+      .flatMap((c) => c.items)
+      .find((it) => it.key === "web_search_ask")?.value,
+  );
+
   const modelProgressPercent = useMemo(
     () => (modelLoadBarActive ? promptReadPercent(liveActivity) : null),
     [modelLoadBarActive, liveActivity],
@@ -218,6 +226,10 @@ export default function App() {
   useEffect(() => {
     if (connected && ready) refreshModels();
   }, [connected, ready?.session_id, refreshModels]);
+
+  useEffect(() => {
+    if (connected && ready && !settings) loadSettings();
+  }, [connected, ready?.session_id, settings, loadSettings]);
 
   useEffect(() => {
     if (bridgeError && !ready) {
@@ -621,6 +633,7 @@ export default function App() {
                 items={items}
                 liveStream={liveStream}
                 liveActivity={liveActivity}
+                liveSources={liveSources}
                 busy={busy}
               />
               </div>
@@ -708,6 +721,30 @@ export default function App() {
               onOpen={() => refreshModels()}
               onChange={(id) => (ready ? setModel(id) : setPendingModel(id))}
             />
+            {mode === "ask" && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-pressed={webSearchOn}
+                disabled={!connected || !settings}
+                title={
+                  webSearchOn
+                    ? "Web search is on for Ask mode — queries go to the search provider. Click to turn off."
+                    : "Let Ask mode search the web and read pages (queries leave this computer)"
+                }
+                onClick={() => setSetting("web_search_ask", !webSearchOn)}
+                className={cn(
+                  "h-8 gap-1.5 font-normal",
+                  webSearchOn
+                    ? "border-sky-400/50 bg-sky-400/10 text-sky-300 hover:bg-sky-400/15"
+                    : "text-muted-foreground",
+                )}
+              >
+                <Globe className="h-3.5 w-3.5" />
+                <span className="text-xs">Web</span>
+              </Button>
+            )}
             {sessionState && sessionState.pending_images.length > 0 && (
               <Badge variant="secondary" className="gap-2">
                 {sessionState.pending_images.length} image(s)

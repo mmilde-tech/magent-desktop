@@ -112,6 +112,16 @@ cd E:\work\magent-desktop
 npm run dev
 ```
 
+## What's new (0.3.56)
+
+- **Web search in Ask mode** — a **Web** (globe) switch next to the model menu, shown in Ask mode only. When on, Ask answers can search the web and read pages; the sites used appear as small icons beside **Thinking…** and under each search (click one to open it). Agent and Plan modes never search. Off by default — queries leave your computer. Needs the updated `magent` core (`ddgs` is in its requirements). Guide: [magent docs/QUICKSTART.md](https://github.com/mmilde-tech/magent/blob/main/docs/QUICKSTART.md)
+
+From the shared core (update `magent`, then restart Desktop — no reinstall):
+
+- **Batch edits** — several edits sent in one `edit_file` call no longer fail when one edit adds text a later edit also names; failures name the edit and the line numbers
+- **Pasted browser errors** — "Cross-Origin Request Blocked" on a double-clicked page now triggers the one-step fix
+- **verify_runtime** — accepts the `{"type": "wait_for", ...}` step form and explains malformed steps
+
 ## What's new (0.3.53–0.3.55)
 
 - **Settings → MCP** — connect other apps and services as agent tools: add a server with a form or paste JSON from Cursor / Claude Code, sign in through the browser, switch single tools on or off, and choose which run without asking. Same servers as `/mcp` in terminal mAgent. Guide: [magent docs/MCP.md](https://github.com/mmilde-tech/magent/blob/main/docs/MCP.md)
