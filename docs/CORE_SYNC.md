@@ -18,6 +18,8 @@ So:
 
 The bridge loads Python from that folder on each start. No reinstall needed for core-only changes.
 
+**MCP** spans both parts: servers, sign-in, and tools live in the core; the Settings → MCP panel ships with Desktop. If the panel says your magent folder is too old, run `git pull` there and restart the app.
+
 If you added Python dependencies in core, run in `magent\.venv`:
 
 ```powershell

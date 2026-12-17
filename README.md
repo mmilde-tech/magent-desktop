@@ -112,6 +112,18 @@ cd E:\work\magent-desktop
 npm run dev
 ```
 
+## What's new (0.3.53–0.3.55)
+
+- **Settings → MCP** — connect other apps and services as agent tools: add a server with a form or paste JSON from Cursor / Claude Code, sign in through the browser, switch single tools on or off, and choose which run without asking. Same servers as `/mcp` in terminal mAgent. Guide: [magent docs/MCP.md](https://github.com/mmilde-tech/magent/blob/main/docs/MCP.md)
+- **One progress row** — the animated highlight now runs on the **Thinking…** row itself, not on a second timer above it
+- **Commands palette (Ctrl+K)** — fixed the missing side padding
+
+From the shared core (update `magent`, then restart Desktop — no reinstall):
+
+- **Reading outside the workspace** — asks first and shows the full path; changes stay inside the workspace
+- **Long files** — a new file cut off by the reply limit keeps its finished lines and the model continues
+- **Backslashes in edits** — escapes such as `\n` or `\d` in code are no longer lost
+
 ## Desktop features (v0.3)
 
 - **Ctrl+K command palette** — searchable slash commands (insert or run)
@@ -128,6 +140,7 @@ npm run dev
 - **Settings** sidebar entry:
   - **Essential** — common safety and UI toggles
   - **Advanced** — full `SETTING_REGISTRY` (trust gates, web smoke, LLM)
+  - **MCP** — servers, sign-in, tools, approvals
   - **Paths & server** — read-only `MAGENT_*` paths from your environment
 - Persists to `.local-agent/ui_settings.json` (shared with terminal mAgent)
 

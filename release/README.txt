@@ -11,6 +11,10 @@ INSTALL OR UPDATE (no commands needed)
 
 To UPDATE later: run the newer Setup.exe again (same steps). It replaces the old Desktop app.
 
+AFTER AN UPDATE
+  Also update your magent folder (git pull), then restart the app.
+  Other apps as tools: Settings > MCP > Add server.
+
 UNINSTALL
   Settings → Apps → mAgent Desktop → Uninstall
 

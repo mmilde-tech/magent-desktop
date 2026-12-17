@@ -59,6 +59,7 @@ flowchart LR
 | `cancel` | `session.signal_cancel()` |
 | `confirm_response` | Answer to `confirm_request` |
 | `list_sessions` | Refresh sidebar |
+| `mcp` | MCP action (`action`, `request_id`) |
 
 **Bridge → client**
 
@@ -70,6 +71,8 @@ flowchart LR
 | `confirm_request` | Modal payload |
 | `sessions` | Session list for sidebar |
 | `turn_done` | Turn finished (persist complete) |
+| `mcp_state` | MCP servers, status, tools (pushed on change) |
+| `mcp_result` | Answer to one `mcp` request (`request_id`) |
 
 ## Version coupling
 
@@ -88,3 +91,7 @@ flowchart LR
 1. **v0.1**: chat, sessions, workspace picker, confirmations.
 2. **v0.2**: mode/model/permission bar, image attach, markdown stream, settings panel.
 3. **v0.3** (current): slash palette (Ctrl+K), incognito sessions, Monaco file peek + tree, `bootstrap-runtime.ps1` for packaged Python.
+
+## MCP servers
+
+Settings → **MCP** talks to the core over the WebSocket: `{type: "mcp", action, request_id}` → `mcp_result`, plus `mcp_state` pushed on every status change. `bridge/magent_desktop_bridge/mcp_api.py` only forwards to `core/mcp_config.py` and `core/mcp_hub.py`; see magent `docs/MCP.md`.

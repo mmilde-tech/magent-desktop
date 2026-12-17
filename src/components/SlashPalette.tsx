@@ -63,14 +63,17 @@ export function SlashPalette({ open, onClose, onPick }: Props) {
             Ctrl+K — slash commands from terminal mAgent
           </DialogDescription>
         </DialogHeader>
-        <Input
-          className="mx-5 mb-3 mt-2 h-9 rounded-md border-border/60 bg-muted/20 shadow-none focus-visible:ring-1"
-          autoFocus
-          placeholder="Search commands… (/model, /plan, /doctor)"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <ul className="scrollbar-shadcn max-h-[min(50vh,360px)] space-y-0.5 overflow-y-auto px-3 pb-3">
+        {/* Pad the wrapper: side margins on the full-width input would make the dialog scroll sideways. */}
+        <div className="px-5 pb-3 pt-2">
+          <Input
+            className="border-border/60 bg-muted/20 shadow-none"
+            autoFocus
+            placeholder="Search commands… (/model, /plan, /doctor)"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </div>
+        <ul className="scrollbar-shadcn max-h-[min(50vh,360px)] space-y-0.5 overflow-y-auto px-2 pb-3">
           {filtered.map((c, i) => (
             <li key={c.command}>
               <button

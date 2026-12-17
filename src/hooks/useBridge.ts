@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isLmConnectionError } from "../lib/errors";
+import type { McpRequest, McpResult, McpState } from "../lib/mcp";
 import {
   formatLiveActivityLine,
   formatSessionTokens,
@@ -151,6 +152,8 @@ export function useBridge() {
   const [sessions, setSessions] = useState<SessionRow[]>([]);
   const [models, setModels] = useState<ModelRow[]>([]);
   const [settings, setSettings] = useState<SettingsPayload | null>(null);
+  const [mcp, setMcp] = useState<McpState | null>(null);
+  const mcpPending = useRef(new Map<string, (r: McpResult) => void>());
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [busy, setBusy] = useState(false);
   const [queueDepth, setQueueDepth] = useState(0);
@@ -306,6 +309,14 @@ export function useBridge() {
           essential: (msg.essential as SettingItem[]) || [],
           settings_file_hint: String(msg.settings_file_hint || ""),
         });
+        return;
+      }
+      if (type === "mcp_state") {
+        setMcp(msg as unknown as McpState);
+        return;
+      }
+      if (type === "mcp_result") {
+        mcpPending.current.get(String(msg.request_id))?.(msg as unknown as McpResult);
         return;
       }
       if (type === "hello") {
@@ -778,6 +789,24 @@ export function useBridge() {
     [send],
   );
   const resetSettings = useCallback(() => send({ type: "reset_settings" }), [send]);
+  const mcpRequest = useCallback<McpRequest>(
+    (action, payload) =>
+      new Promise((resolve) => {
+        const request_id = crypto.randomUUID();
+        const finish = (r: McpResult) => {
+          window.clearTimeout(timer);
+          mcpPending.current.delete(request_id);
+          resolve(r);
+        };
+        const timer = window.setTimeout(
+          () => finish({ ok: false, error: "No answer from the mAgent bridge" }),
+          30_000,
+        );
+        mcpPending.current.set(request_id, finish);
+        send({ ...payload, type: "mcp", action, request_id });
+      }),
+    [send],
+  );
   const refreshModels = useCallback(() => send({ type: "list_models" }), [send]);
   const setModel = useCallback(
     (model_id: string) => send({ type: "set_model", model_id }),
@@ -836,6 +865,8 @@ export function useBridge() {
     loadSettings,
     setSetting,
     resetSettings,
+    mcp,
+    mcpRequest,
     refreshModels,
     setModel,
     setMode,

@@ -41,6 +41,7 @@ from magent_desktop_bridge.session_api import (
     switch_model,
 )
 from magent_desktop_bridge.settings_api import apply_setting, settings_snapshot, reset_to_defaults
+from magent_desktop_bridge import mcp_api
 from magent_desktop_bridge.incognito import mark_incognito, persist_turn
 from magent_desktop_bridge.transcript_hydrate import chat_items_from_messages
 from magent_desktop_bridge.workspace_api import list_directory, read_text_file, tree_roots
@@ -64,8 +65,34 @@ class SessionHub:
         self._turn_lock = threading.Lock()
         self._busy = False
         self.incognito = False
+        self._tasks: set[asyncio.Task[None]] = set()
         self._prompt_queue: list[dict[str, Any]] = []
         self._pending_interrupt: dict[str, Any] | None = None
+        mcp_api.watch(self._on_mcp_change)
+
+    def _on_mcp_change(self, workspace: Path) -> None:
+        """Runs on MCP worker threads: push live server status to the UI."""
+        if not (self._emit_loop and self._ws and self.session):
+            return
+        if self.session.workspace.resolve() == workspace:
+            asyncio.run_coroutine_threadsafe(
+                self.send(mcp_api.state_message(workspace)), self._emit_loop
+            )
+
+    async def run_mcp_action(self, msg: dict[str, Any]) -> None:
+        reply: dict[str, Any] = {"type": "mcp_result", "request_id": msg.get("request_id")}
+        session = self.session
+        if not session:
+            await self.send({**reply, "ok": False, "error": "Open a project first"})
+            return
+        try:
+            result = await asyncio.to_thread(mcp_api.run_action, session.workspace, msg)
+        except Exception as exc:
+            result = {"ok": False, "error": f"MCP action failed: {exc}"}
+        if msg.get("action") in ("save", "remove", "enable") and not self._busy:
+            session.refresh_system_prompt()
+        await self.send(await asyncio.to_thread(mcp_api.state_message, session.workspace))
+        await self.send({**reply, **result})
 
     def queue_room(self) -> bool:
         return (
@@ -164,6 +191,11 @@ class SessionHub:
             self._wire_ui_to_session()
         else:
             self.ui.emit = emit
+
+    def start_task(self, coro: Any) -> None:
+        task = asyncio.create_task(coro)
+        self._tasks.add(task)  # the event loop keeps only weak references
+        task.add_done_callback(self._tasks.discard)
 
     async def send(self, msg: dict[str, Any]) -> None:
         if self._ws:
@@ -603,11 +635,20 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
             await hub.send({"type": "error", "message": err})
         else:
             await hub.send({"type": "settings", **settings_snapshot()})
+            if msg.get("key") == "mcp_enabled" and hub.session:
+                hub.start_task(hub.run_mcp_action({"action": "refresh"}))
+        return
+
+    if mtype == "mcp":
+        # Not awaited: stopping a server may take seconds and must not block the socket.
+        hub.start_task(hub.run_mcp_action(msg))
         return
 
     if mtype == "reset_settings":
         reset_to_defaults()
         await hub.send({"type": "settings", **settings_snapshot()})
+        if hub.session:
+            hub.start_task(hub.run_mcp_action({"action": "refresh"}))
         return
 
     if mtype == "list_models":

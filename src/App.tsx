@@ -101,6 +101,8 @@ export default function App() {
     loadSettings,
     setSetting,
     resetSettings,
+    mcp,
+    mcpRequest,
     refreshModels,
     setModel,
     setMode,
@@ -778,6 +780,8 @@ export default function App() {
         onLoad={loadSettings}
         onSet={setSetting}
         onReset={resetSettings}
+        mcp={mcp}
+        mcpRequest={mcpRequest}
       />
 
       <SlashPalette

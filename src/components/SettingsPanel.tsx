@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import type { SettingItem, SettingsPayload } from "../hooks/useBridge";
-import { cn } from "../lib/utils";
+import type { McpRequest, McpState } from "../lib/mcp";
+import { McpPanel } from "./McpPanel";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { Input } from "./ui/input";
 import { ScrollArea } from "./ui/scroll-area";
 import { Separator } from "./ui/separator";
+import { Switch } from "./ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { DESKTOP_VERSION } from "../build-info";
 import { bridgeFetch } from "../lib/bridgeClient";
@@ -19,9 +21,11 @@ type Props = {
   onLoad: () => void;
   onSet: (key: string, value: boolean | number) => void;
   onReset: () => void;
+  mcp: McpState | null;
+  mcpRequest: McpRequest;
 };
 
-export function SettingsPanel({ open, onClose, settings, onLoad, onSet, onReset }: Props) {
+export function SettingsPanel({ open, onClose, settings, onLoad, onSet, onReset, mcp, mcpRequest }: Props) {
   const [filter, setFilter] = useState("");
   const [envHints, setEnvHints] = useState<EnvHints | null>(null);
 
@@ -70,6 +74,7 @@ export function SettingsPanel({ open, onClose, settings, onLoad, onSet, onReset 
           <TabsList className="w-full justify-start">
             <TabsTrigger value="essential">Essential</TabsTrigger>
             <TabsTrigger value="advanced">Advanced</TabsTrigger>
+            <TabsTrigger value="mcp">MCP</TabsTrigger>
             <TabsTrigger value="paths">Paths & server</TabsTrigger>
           </TabsList>
 
@@ -111,6 +116,10 @@ export function SettingsPanel({ open, onClose, settings, onLoad, onSet, onReset 
                 })
               )}
             </ScrollArea>
+          </TabsContent>
+
+          <TabsContent value="mcp" className="mt-3 flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
+            <McpPanel state={mcp} request={mcpRequest} onSetEnabled={(on) => onSet("mcp_enabled", on)} />
           </TabsContent>
 
           <TabsContent value="paths" className="mt-3 data-[state=inactive]:hidden">
@@ -170,20 +179,7 @@ function SettingList({
           </div>
           <div className="shrink-0">
             {item.kind === "bool" ? (
-              <label className="relative inline-flex cursor-pointer items-center">
-                <input
-                  type="checkbox"
-                  className="peer sr-only"
-                  checked={Boolean(item.value)}
-                  onChange={(e) => onSet(item.key, e.target.checked)}
-                />
-                <span
-                  className={cn(
-                    "h-6 w-10 rounded-full bg-muted transition-colors peer-checked:bg-primary",
-                    "after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4",
-                  )}
-                />
-              </label>
+              <Switch label={item.label} checked={Boolean(item.value)} onChange={(v) => onSet(item.key, v)} />
             ) : (
               <select
                 className="h-9 rounded-md border border-input bg-background px-2 text-sm"

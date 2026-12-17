@@ -11,6 +11,7 @@ export const SLASH_COMMANDS: SlashCommand[] = [
   { command: "/status", description: "Model server, session, toolchains", passive: true },
   { command: "/sessions", description: "List saved sessions", passive: true },
   { command: "/settings", description: "List UI settings (use Settings panel in Desktop)", passive: true },
+  { command: "/mcp", description: "MCP servers and status (manage in Settings → MCP)" },
   { command: "/doctor", description: "Health check: server, workspace, Playwright" },
   { command: "/plan", description: "PLAN mode — outline only, no tools" },
   { command: "/ask", description: "ASK mode — read-only tools" },

@@ -32,6 +32,7 @@ CATEGORY_INTRO: dict[str, str] = {
         "How the model is called: streaming, project analysis on startup, "
         "and experimental tool formats."
     ),
+    "MCP": "Connections to other apps and services. Manage servers in the MCP tab.",
     "Chat & UI": (
         "What you see in chat: streaming detail, edit diffs, and confirmation dialogs."
     ),

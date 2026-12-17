@@ -27,6 +27,8 @@ Sidebar badge shows **`Desktop <version>`** (matches the setup file version).
 
 Desktop install does **not** change terminal mAgent.
 
+After updating Desktop, update the **magent** folder too (`git pull`, then restart the app): features such as MCP servers live there.
+
 You still need **llama-server / LM Studio** on port **8080** and your **magent** core folder (e.g. `E:\work\magent`).
 
 ---

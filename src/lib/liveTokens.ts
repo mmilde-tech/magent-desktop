@@ -31,9 +31,15 @@ export type LiveProgress = {
   prompt_hint?: string | null;
 };
 
+/** Core's reasoning counter ("Thinking… ~926 tok · 295s") — not reply text starting with "Thinking". */
+function isThinkingHint(hint: string): boolean {
+  return /^Thinking… ~\S+ tok\b/.test(hint);
+}
+
 export function isLiveStatusHint(hint: string): boolean {
   return (
     hint.startsWith("Reading prompt") ||
+    isThinkingHint(hint) ||
     hint.startsWith("Preparing tool") ||
     hint.startsWith("Structured tools") ||
     hint.startsWith("Large write_file") ||
@@ -76,7 +82,8 @@ export function promptReadPercent(hint: string | null | undefined): number | nul
 
 export function formatLiveActivityLine(hint: string, progress?: LiveProgress | null): string {
   const suffix = progress?.status_suffix?.trim();
-  if (hint.startsWith("Reading prompt")) {
+  // These already carry their own counts and time.
+  if (hint.startsWith("Reading prompt") || isThinkingHint(hint)) {
     return hint;
   }
   if (suffix && !hint.includes(suffix)) {

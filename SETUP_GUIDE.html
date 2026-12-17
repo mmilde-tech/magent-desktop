@@ -80,6 +80,7 @@
       <a href="#prerequisites">Prerequisites</a>
       <a href="#install">Install (start here)</a>
       <a href="#daily">Every day</a>
+      <a href="#mcp">Connect other apps (MCP)</a>
       <a href="#terminal">vs terminal mAgent</a>
       <a href="#troubleshoot">Troubleshooting</a>
       <a href="#more">More help</a>
@@ -133,9 +134,24 @@
       <li>Confirm workspace in the header / folder picker — matches the app you are building.</li>
       <li>Use <b>Agent / Ask / Plan</b> and <b>Read only / Edit / Full</b> like terminal <code>/act</code>, <code>/ask</code>, <code>/plan</code>, <code>/permissions</code>.</li>
       <li><b>Ctrl+K</b> command palette · <b>+</b> image attach · <b>Stop</b> cancels the current turn.</li>
+      <li>Name a folder outside the workspace and mAgent asks before reading it. <b>Allow</b> covers that folder tree until you quit; changes stay inside the workspace.</li>
       <li>Settings sidebar — same <code>.local-agent/ui_settings.json</code> as terminal mAgent.</li>
     </ol>
     <p class="muted">Quit the app to free UI memory; llama-server may keep running if terminal mAgent started it — use <code>/server</code> in either UI or quit terminal mAgent with <b>Ctrl+Shift+Q</b>.</p>
+  </section>
+
+  <section class="card" id="mcp">
+    <h2 class="card-title">Connect other apps (MCP)</h2>
+    <p>MCP servers give the agent tools from other apps: issue trackers, databases, design tools. Nothing runs until you add one.</p>
+    <ol>
+      <li>Open a project, then <b>Settings → MCP → Add server</b>.</li>
+      <li>Choose <b>Remote</b> (a web address) or <b>Local</b> (a program on this computer) — or <b>Paste JSON instead</b> with a config from Cursor or Claude Code.</li>
+      <li>Pick <b>All projects</b> or <b>This project only</b>, then <b>Add and connect</b>.</li>
+      <li>If it shows <b>Sign-in required</b>, click <b>Sign in</b> and finish in your browser.</li>
+      <li>Open <b>Tools</b> on the server to switch single tools off, or tick <b>Don’t ask</b> for tools you trust. All others ask before every call.</li>
+    </ol>
+    <div class="tip"><b>Needs your approval</b> means the server came with the project’s files. Check what it runs, and switch it on only if you trust the project. A remote server receives the data its tools are called with; the model itself stays local.</div>
+    <p class="muted">The model gets at most 32 tools. Terminal commands, config files, and limits: <a href="https://github.com/mmilde-tech/magent/blob/main/docs/MCP.md" target="_blank" rel="noopener">MCP.md</a>.</p>
   </section>
 
   <section class="card" id="terminal">
@@ -158,13 +174,16 @@
       <tr><td><code>python.exe ENOENT</code></td><td>Dev: <code>.\scripts\Repair-Desktop.ps1</code> · check <code>MAGENT_CORE_PATH</code></td></tr>
       <tr><td>Edits wrong project</td><td>Re-pick workspace folder · confirm path in UI</td></tr>
       <tr><td>Stuck after Stop</td><td>Update to latest Desktop + magent core (cancel/recovery fixes)</td></tr>
+      <tr><td>MCP panel: “magent folder is too old”</td><td><code>git pull</code> in <code>magent</code>, restart Desktop</td></tr>
+      <tr><td>MCP server shows <b>Error</b></td><td>Read the message on its card · <b>Reconnect</b> · for local servers check that the command runs in a terminal</td></tr>
+      <tr><td>“Reply hit the length limit”</td><td>Finished lines of a new file are kept and the model continues. If it happens often, ask for smaller files</td></tr>
       <tr><td>Core behavior / gates / tools</td><td><code>git pull</code> in <code>magent</code>, restart Desktop — see <a href="#doc" class="doc-link" data-doc="docs/CORE_SYNC.md">CORE_SYNC</a></td></tr>
     </table></div>
   </section>
 
   <h2 class="section-title" id="more">More help</h2>
   <div class="card">
-    <p>Embedded docs below. For **models, Kit, trust gates, MCP** see the main agent guide:</p>
+    <p>Embedded docs below. For <b>models, Kit, trust gates, and MCP details</b> see the main agent guide:</p>
     <p><a href="https://github.com/mmilde-tech/magent/blob/main/SETUP_GUIDE.html#start-here" target="_blank" rel="noopener"><strong>mAgent SETUP_GUIDE.html → Your setup path</strong></a> (offline: clone magent and open the file).</p>
     <div class="doc-links">
       <a href="#doc" class="doc-link" data-doc="README.md">README</a>
