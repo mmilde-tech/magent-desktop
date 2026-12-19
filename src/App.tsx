@@ -67,7 +67,20 @@ const PERMS = [
   { id: "read_only", label: "Read only" },
   { id: "edit", label: "Edit" },
   { id: "full", label: "Full" },
+  { id: "autonomous", label: "Autonomous", badge: "no prompts", tone: "warn" as const },
 ];
+
+const AUTONOMOUS_WARNING =
+  "Autonomous mode — mAgent will not ask for permission anymore.\n\n" +
+  "Inside this workspace it edits and deletes files, runs shell commands, installs project-local " +
+  "packages and runs tests without asking.\n\n" +
+  "Refused automatically: .env / .git / MCP config, anything outside the workspace, git push, " +
+  "sudo, global installs and commands that could leak secrets.\n\n" +
+  "Use it for unattended runs on a project you have backed up or committed. Switch on?";
+
+function confirmPermissionChange(id: string): boolean {
+  return id !== "autonomous" || window.confirm(AUTONOMOUS_WARNING);
+}
 
 function modelDisplayName(id: string) {
   return id.split("/").pop() || id;
@@ -656,23 +669,23 @@ export default function App() {
 
         <Dialog open={!!confirm}>
           <DialogContent
-            className="max-w-lg"
+            className="flex max-h-[calc(100vh-2rem)] w-[calc(100vw-2rem)] max-w-lg flex-col overflow-hidden"
             showClose={false}
             onInteractOutside={(e) => e.preventDefault()}
             onEscapeKeyDown={(e) => e.preventDefault()}
           >
-            <DialogHeader>
-              <DialogTitle>{confirm?.title}</DialogTitle>
+            <DialogHeader className="min-h-0 min-w-0 flex-1">
+              <DialogTitle className="break-words leading-snug">{confirm?.title}</DialogTitle>
               <DialogDescription asChild>
-                <pre className="mt-2 max-h-[40vh] overflow-auto whitespace-pre-wrap rounded-md border border-border bg-muted/40 p-3 font-mono text-xs text-foreground">
+                <pre className="mt-2 max-h-[50vh] min-h-0 min-w-0 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-muted/40 p-3 font-mono text-xs text-foreground [overflow-wrap:anywhere]">
                   {confirm?.body}
                 </pre>
               </DialogDescription>
             </DialogHeader>
-            <p className="text-xs text-muted-foreground">
+            <p className="shrink-0 text-xs text-muted-foreground">
               mAgent is waiting for your choice. Use Deny or Allow — clicking outside will not dismiss this prompt.
             </p>
-            <DialogFooter className="gap-2 sm:gap-0">
+            <DialogFooter className="shrink-0 flex-wrap gap-2 sm:space-x-0">
               <Button variant="outline" onClick={() => respondConfirm(false)}>
                 Deny
               </Button>
@@ -700,11 +713,17 @@ export default function App() {
               options={PERMS}
               disabled={!connected}
               title={
-                mode === "ask"
-                  ? "Access level when you switch back to Agent mode"
-                  : "Disk access: read only, edit files, or full shell"
+                permission === "autonomous"
+                  ? "AUTONOMOUS — no permission prompts; workspace actions run unattended, risky ones are refused"
+                  : mode === "ask"
+                    ? "Access level when you switch back to Agent mode"
+                    : "Disk access: read only, edit files, full shell, or autonomous (no prompts)"
               }
-              onChange={(id) => (ready ? setPermission(id) : setPendingPermission(id))}
+              onChange={(id) => {
+                if (!confirmPermissionChange(id)) return;
+                if (ready) setPermission(id);
+                else setPendingPermission(id);
+              }}
             />
             <ChipMenu
               variant="model"

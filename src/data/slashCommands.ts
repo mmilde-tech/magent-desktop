@@ -20,7 +20,7 @@ export const SLASH_COMMANDS: SlashCommand[] = [
   { command: "/model sync", description: "Match agent to loaded server model" },
   { command: "/model audit", description: "GGUF trust check" },
   { command: "/workspace", description: "Show workspace path", passive: true },
-  { command: "/permissions", description: "Cycle read-only → edit → full" },
+  { command: "/permissions", description: "Cycle read-only → edit → full · /permissions autonomous = no prompts" },
   { command: "/new", description: "New session id" },
   { command: "/resume", description: "Load session", example: "/resume SESSION_ID" },
   { command: "/clear", description: "Clear conversation" },

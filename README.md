@@ -112,6 +112,11 @@ cd E:\work\magent-desktop
 npm run dev
 ```
 
+## What's new (0.3.57)
+
+- **Autonomous permission** — new **Autonomous** option (⚠ *no prompts* badge) in the permission menu for unattended runs: workspace edits, shell, project-local installs and tests run without Allow/Deny dialogs; `.env` / `.git` / MCP config, paths outside the workspace, `git push`, `sudo`, global installs and secret-leaking commands are refused automatically. Asks once before switching on; the chip turns amber while active. Needs the updated `magent` core.
+- **Approval dialog** — long commands, paths or JSON no longer stretch the dialog off screen; the message wraps and scrolls, the buttons stay visible
+
 ## What's new (0.3.56)
 
 - **Web search in Ask mode** — a **Web** (globe) switch next to the model menu, shown in Ask mode only. When on, Ask answers can search the web and read pages; the sites used appear as small icons beside **Thinking…** and under each search (click one to open it). Agent and Plan modes never search. Off by default — queries leave your computer. Needs the updated `magent` core (`ddgs` is in its requirements). Guide: [magent docs/QUICKSTART.md](https://github.com/mmilde-tech/magent/blob/main/docs/QUICKSTART.md)
