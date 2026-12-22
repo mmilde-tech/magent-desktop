@@ -194,8 +194,27 @@ class BridgeAgentUI:
     def step_timeline_event(self, event: str, label: str) -> None:
         self._event("timeline", event=event, label=label)
 
+    def plan_update(self, steps: list[dict[str, Any]]) -> None:
+        """update_plan checklist → Desktop plan card (no model call)."""
+        self._event(
+            "plan",
+            title="Plan",
+            steps=[{"text": str(s.get("text", ""))[:200], "done": bool(s.get("done"))} for s in steps[:20]],
+        )
+
     def fix_plan_update(self, state: object | None) -> None:
-        self._event("fix_plan", state=str(state)[:4000] if state else None)
+        issues = list(getattr(state, "issues", None) or [])
+        if not issues:
+            self._event("fix_plan", state=str(state)[:4000] if state else None)
+            return
+        steps = [
+            {
+                "text": f"{i.file or 'project'} — {i.problem}"[:200],
+                "done": i.status in ("done", "unverified"),
+            }
+            for i in issues[:20]
+        ]
+        self._event("plan", title="Fix plan", steps=steps)
 
     def syntax_gate_summary(self, report: Any) -> None:
         self._emit_gate(report, "syntax")

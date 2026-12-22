@@ -96,6 +96,7 @@ export default function App() {
     liveStream,
     liveActivity,
     liveSources,
+    livePlan,
     sessionTokens,
     contextMemory,
     sessions,
@@ -647,6 +648,7 @@ export default function App() {
                 liveStream={liveStream}
                 liveActivity={liveActivity}
                 liveSources={liveSources}
+                livePlan={livePlan}
                 busy={busy}
               />
               </div>

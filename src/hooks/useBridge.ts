@@ -16,6 +16,10 @@ import { parseContextMemory, type ContextMemory } from "../components/SessionCon
 /** A site a web_search / web_fetch result came from (Ask mode web search). */
 export type WebSource = { url: string; title: string };
 
+/** One step of the agent's update_plan checklist (or a fix-plan issue). */
+export type PlanStep = { text: string; done: boolean };
+export type PlanState = { title: string; steps: PlanStep[] };
+
 export type ChatItem =
   | { kind: "user"; text: string }
   | { kind: "agent"; text: string }
@@ -32,6 +36,7 @@ export type ChatItem =
     }
   | { kind: "diff"; text: string }
   | { kind: "sources"; sources: WebSource[] }
+  | { kind: "plan"; title: string; steps: PlanStep[] }
   | {
       kind: "turn_complete";
       modifiedPaths: string[];
@@ -153,6 +158,9 @@ export function useBridge() {
   const [liveActivity, setLiveActivity] = useState<string | null>(null);
   /** Sites web search used so far this turn — shown beside the live "Thinking…" line. */
   const [liveSources, setLiveSources] = useState<WebSource[]>([]);
+  /** Plan checklist updated this turn — pinned above the live line, saved to the chat at turn end. */
+  const [livePlan, setLivePlan] = useState<PlanState | null>(null);
+  const livePlanRef = useRef<PlanState | null>(null);
   const [sessionTokens, setSessionTokens] = useState<SessionTokenTotals | null>(null);
   const [contextMemory, setContextMemory] = useState<ContextMemory | null>(null);
   const [sessions, setSessions] = useState<SessionRow[]>([]);
@@ -212,6 +220,19 @@ export function useBridge() {
     },
     [markModelEngaged],
   );
+
+  const updateLivePlan = useCallback((plan: PlanState | null) => {
+    livePlanRef.current = plan;
+    setLivePlan(plan);
+  }, []);
+
+  /** Turn ended: keep the final plan in the transcript (no active step marker). */
+  const finalizePlan = useCallback(() => {
+    const plan = livePlanRef.current;
+    if (!plan) return;
+    updateLivePlan(null);
+    if (plan.steps.length) setItems((prev) => [...prev, { kind: "plan", ...plan }]);
+  }, [updateLivePlan]);
 
   const normalizeAgent = (s: string) => s.trim().replace(/\r\n/g, "\n");
 
@@ -378,11 +399,13 @@ export function useBridge() {
         }
         setBusy(false);
         clearEphemeral();
+        finalizePlan();
         append({ kind: "error", text });
         return;
       }
       if (type === "turn_done") {
         clearEphemeral();
+        finalizePlan();
         setLiveSources([]);
         setBusy(false);
         if (wsRef.current?.readyState === WebSocket.OPEN) {
@@ -456,6 +479,7 @@ export function useBridge() {
           if (msg.phase === "begin") {
             setBusy(true);
             setLiveSources([]);
+            updateLivePlan(null);
           } else if (msg.phase === "end") {
             clearEphemeral();
             setModelEngaged(false);
@@ -463,6 +487,7 @@ export function useBridge() {
           }
         } else if (ev === "cancelled") {
           clearEphemeral();
+          finalizePlan();
           setLiveSources([]);
           setModelEngaged(false);
           modelEngagedRef.current = false;
@@ -511,6 +536,14 @@ export function useBridge() {
           append({
             kind: "status",
             text: `Memory — ${String(msg.title || "")}\n${String(msg.body || "").slice(0, 1200)}`,
+          });
+        } else if (ev === "plan") {
+          const raw = Array.isArray(msg.steps) ? (msg.steps as Record<string, unknown>[]) : [];
+          updateLivePlan({
+            title: String(msg.title || "Plan"),
+            steps: raw
+              .map((s) => ({ text: String(s?.text || "").trim(), done: Boolean(s?.done) }))
+              .filter((s) => s.text),
           });
         } else if (ev === "timeline" || ev === "fix_plan") {
           const label = String(msg.label || msg.state || "").slice(0, 400);
@@ -582,11 +615,20 @@ export function useBridge() {
           setLiveStream("");
           setLiveActivity(null);
           setItems([]);
+          updateLivePlan(null);
           setReady((r) => (r ? { ...r, resumed: false, priorLlmMessages: 0 } : r));
         }
       }
     },
-    [append, appendAgent, clearEphemeral, markModelEngaged, noteModelEngaged],
+    [
+      append,
+      appendAgent,
+      clearEphemeral,
+      finalizePlan,
+      markModelEngaged,
+      noteModelEngaged,
+      updateLivePlan,
+    ],
   );
 
   const openSocket = useCallback(async (): Promise<boolean> => {
@@ -733,6 +775,7 @@ export function useBridge() {
       const norm = normWorkspacePath(workspace);
       initPendingRef.current = norm;
       setItems([]);
+      updateLivePlan(null);
       setLiveStream("");
       setLiveActivity(null);
       streamBuf.current = "";
@@ -750,7 +793,7 @@ export function useBridge() {
         permission: opts?.permission,
       });
     },
-    [send],
+    [send, updateLivePlan],
   );
 
   const chat = useCallback(
@@ -837,11 +880,12 @@ export function useBridge() {
   );
   const newSession = useCallback(() => {
     setItems([]);
+    updateLivePlan(null);
     setLiveActivity(null);
     setSessionTokens(null);
     setContextMemory(null);
     send({ type: "new_session" });
-  }, [send]);
+  }, [send, updateLivePlan]);
   const attachImage = useCallback(
     (path: string) => send({ type: "attach_image", path }),
     [send],
@@ -865,6 +909,7 @@ export function useBridge() {
     liveStream,
     liveActivity,
     liveSources,
+    livePlan,
     sessionTokens,
     contextMemory,
     sessions,

@@ -1,5 +1,5 @@
 import { useState, type Key } from "react";
-import type { ChatItem, WebSource } from "../hooks/useBridge";
+import type { ChatItem, PlanState, WebSource } from "../hooks/useBridge";
 import { cn } from "../lib/utils";
 import { UserMessageBlock } from "./UserMessageBlock";
 import { CollapsiblePanel } from "./CollapsiblePanel";
@@ -11,6 +11,7 @@ import { ActivityStatus } from "./ActivityStatus";
 import { TurnCompletionBlock } from "./TurnCompletionBlock";
 import { ShimmerText } from "./ShimmerText";
 import { SourceIcons } from "./SourceIcons";
+import { PlanChecklist } from "./PlanChecklist";
 /** One live status line with shimmer while busy (Cursor-style). */
 function liveBusyLabel(
   busy: boolean,
@@ -34,12 +35,14 @@ export function ChatTranscript({
   liveStream,
   liveActivity,
   liveSources = [],
+  livePlan = null,
   busy,
 }: {
   items: ChatItem[];
   liveStream: string;
   liveActivity: string | null;
   liveSources?: WebSource[];
+  livePlan?: PlanState | null;
   busy: boolean;
 }) {
   const lastStatusIndex = items.reduce(
@@ -48,7 +51,8 @@ export function ChatTranscript({
   );
 
   const busyLabel = liveBusyLabel(busy, items, lastStatusIndex, liveActivity, liveStream);
-  const showLiveFooter = Boolean(busyLabel || liveStream || liveActivity || busy);
+  const showLivePlan = Boolean(livePlan?.steps.length);
+  const showLiveFooter = Boolean(busyLabel || liveStream || liveActivity || busy || showLivePlan);
   const [userSticky, setUserSticky] = useState<Record<Key, boolean>>({});
 
   return (
@@ -70,6 +74,7 @@ export function ChatTranscript({
             item.kind === "turn_complete" && "chat-activity-gap",
             item.kind === "diff" && "chat-activity-gap",
             item.kind === "sources" && "chat-activity-gap",
+            item.kind === "plan" && "chat-activity-gap",
           )}
         >
           {item.kind === "user" && (
@@ -108,6 +113,7 @@ export function ChatTranscript({
               <SourceIcons sources={item.sources} />
             </p>
           )}
+          {item.kind === "plan" && <PlanChecklist title={item.title} steps={item.steps} />}
           {item.kind === "edit_diff" && (
             <EditDiffBlock
               path={item.path}
@@ -144,6 +150,11 @@ export function ChatTranscript({
       ))}
       {showLiveFooter && (
         <div className="chat-message chat-message-agent mt-3">
+          {livePlan && showLivePlan && (
+            <div className="mb-3">
+              <PlanChecklist title={livePlan.title} steps={livePlan.steps} live={busy} />
+            </div>
+          )}
           {busyLabel && (
             <div className="mb-2 flex items-center gap-3">
               <ShimmerText as="p" active={busy} className="block text-sm text-muted-foreground">

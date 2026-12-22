@@ -112,6 +112,17 @@ cd E:\work\magent-desktop
 npm run dev
 ```
 
+## What's new (0.3.58)
+
+From the shared core (update `magent`, then restart Desktop):
+
+- **Vision model on demand** — loads only for a message with an attached image and unloads after the job, so the coder keeps the memory
+- **Faster reading** — every edit request starts with a map of the project; long files answer with an outline first, single functions can be read by name, and text already in the chat is not read again
+- **Fixing until done** — found issues are saved in the project and fixed one at a time with a fresh context (up to 4 passes); send `continue` to resume, also in a new session
+- **Honest step limit** — a turn that runs out of steps says "Not finished" and leaves a hand-off note
+- **Incognito** — writes no issue list to the project and runs a single pass
+- **Core 0.2.0 (public preview)** — the `magent` core is now licensed under **Apache-2.0** (credit kept in its `NOTICE` file); Desktop now reports the real core version (was always `0.1.0`)
+
 ## What's new (0.3.57)
 
 - **Autonomous permission** — new **Autonomous** option (⚠ *no prompts* badge) in the permission menu for unattended runs: workspace edits, shell, project-local installs and tests run without Allow/Deny dialogs; `.env` / `.git` / MCP config, paths outside the workspace, `git push`, `sudo`, global installs and secret-leaking commands are refused automatically. Asks once before switching on; the chip turns amber while active. Needs the updated `magent` core.
@@ -167,4 +178,6 @@ From the shared core (update `magent`, then restart Desktop — no reinstall):
 
 ## License
 
-Same terms as mAgent — see `../magent/LICENSE`.
+mAgent Desktop is licensed under the **MIT License** — see [LICENSE](LICENSE).
+
+The mAgent core it loads (`magent` repo) is licensed separately under the **Apache License 2.0** — see its `LICENSE` and `NOTICE` files.
