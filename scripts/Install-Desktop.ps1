@@ -1,5 +1,5 @@
 ﻿# Build a FRESH Windows installer and install mAgent Desktop (default: E:\Program Files\magent-desktop).
-# Does NOT modify terminal mAgent in E:\work\magent.
+# Does NOT modify terminal mAgent (your magent clone).
 #
 # Important: double-clicking an OLD Setup.exe without running this script first reinstalls an OLD UI.
 #
@@ -72,4 +72,4 @@ if ($proc.ExitCode -ne 0) {
 
 Write-Host ""
 Write-Host "Launch: Start menu -> mAgent Desktop" -ForegroundColor Green
-Write-Host "Terminal mAgent: unchanged — use magent in E:\work\magent" -ForegroundColor DarkGray
+Write-Host "Terminal mAgent: unchanged — use magent in your magent folder" -ForegroundColor DarkGray

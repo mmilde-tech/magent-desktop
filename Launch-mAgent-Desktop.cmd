@@ -3,7 +3,8 @@ REM Double-click to open mAgent Desktop (no dev server — uses built UI).
 cd /d "%~dp0"
 
 if not exist "node_modules\electron\dist\electron.exe" (
-  echo Run scripts\setup.ps1 first, then: npm install
+  echo Run first: powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
+  echo Then: npm install
   pause
   exit /b 1
 )

@@ -6,7 +6,7 @@ $MagentPy = Join-Path $Magent ".venv\Scripts\python.exe"
 $BridgePy = Join-Path $Root "bridge\.venv\Scripts\python.exe"
 
 if (-not (Test-Path (Join-Path $Magent "pyproject.toml"))) {
-    Write-Host "Missing E:\work\magent — clone: git clone https://github.com/mmilde-tech/magent.git $Magent" -ForegroundColor Red
+    Write-Host "Missing $Magent — clone: git clone https://github.com/mmilde-tech/magent.git $Magent" -ForegroundColor Red
     exit 1
 }
 if (-not (Test-Path $MagentPy)) {

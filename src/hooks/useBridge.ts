@@ -745,7 +745,7 @@ export function useBridge() {
         }
         if (attempt >= 20 && !cancelled) {
           setBridgeError(
-            "Bridge connection failed — run scripts\\Repair-Desktop.ps1 in magent-desktop, then restart the app.",
+            "Bridge connection failed — run powershell -ExecutionPolicy Bypass -File scripts\\Repair-Desktop.ps1 in the magent-desktop folder, then restart the app.",
           );
         }
         await new Promise((r) => setTimeout(r, 1200));

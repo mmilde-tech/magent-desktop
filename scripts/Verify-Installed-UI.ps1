@@ -32,6 +32,6 @@ if ($srcJs -and ($list -match [regex]::Escape($srcJs))) {
     Write-Host "OK — installed app matches latest dist ($srcJs)." -ForegroundColor Green
 } else {
     Write-Host ""
-    Write-Host "MISMATCH — run: scripts\Install-Desktop.ps1 (do NOT use an old Setup.exe alone)" -ForegroundColor Red
+    Write-Host "MISMATCH — run: powershell -ExecutionPolicy Bypass -File scripts\Install-Desktop.ps1 (do NOT use an old Setup.exe alone)" -ForegroundColor Red
     exit 1
 }

@@ -20,7 +20,7 @@ if (Test-Path $InstallExe) {
     $Icon = if (Test-Path $iconPng) { "$iconPng,0" } else { "$Target,0" }
     $Desc = "mAgent Desktop (dev)"
 } else {
-    throw "No mAgent Desktop found. Run scripts\Install-Desktop.ps1 first."
+    throw "No mAgent Desktop found. Run first: powershell -ExecutionPolicy Bypass -File scripts\Install-Desktop.ps1"
 }
 
 $Wsh = New-Object -ComObject WScript.Shell

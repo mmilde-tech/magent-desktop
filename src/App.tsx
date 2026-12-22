@@ -139,7 +139,7 @@ export default function App() {
     ? "Bridge connected (local Python on port 18742)"
     : bridgeConnecting
       ? "Connecting to local bridge…"
-      : bridgeError || "Bridge offline — Python bridge not connected. Restart the app or run scripts\\Repair-Desktop.ps1.";
+      : bridgeError || "Bridge offline — Python bridge not connected. Restart the app or run: powershell -ExecutionPolicy Bypass -File scripts\\Repair-Desktop.ps1";
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [showFiles, setShowFiles] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);

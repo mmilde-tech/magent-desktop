@@ -1,4 +1,4 @@
-﻿# Remove mAgent Desktop from this PC (does not touch terminal mAgent in E:\\work\\magent).
+﻿# Remove mAgent Desktop from this PC (does not touch terminal mAgent in your magent clone).
 param(
     [string]$InstallDir = "E:\Program Files\magent-desktop"
 )
@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 Write-Host "=== Uninstall mAgent Desktop ===" -ForegroundColor Cyan
-Write-Host "  (Terminal mAgent in E:\\work\\magent is NOT removed.)" -ForegroundColor DarkGray
+Write-Host "  (Terminal mAgent in your magent clone is NOT removed.)" -ForegroundColor DarkGray
 Write-Host ""
 
 Get-Process -Name "mAgent" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
@@ -46,4 +46,4 @@ foreach ($folder in @(
 }
 
 Write-Host ""
-Write-Host "Done. Use terminal mAgent anytime: cd E:\work\magent" -ForegroundColor Green
+Write-Host "Done. Use terminal mAgent anytime: run magent from your project folder" -ForegroundColor Green

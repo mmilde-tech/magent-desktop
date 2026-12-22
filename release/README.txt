@@ -20,7 +20,7 @@ UNINSTALL
 
 TERMINAL mAgent
   This installer does NOT install or remove terminal mAgent.
-  Use magent in E:\work\magent (or your clone) as before.
+  Use magent in your magent folder as before.
 
 Needs: llama-server or LM Studio on port 8080, same as terminal mAgent.
 

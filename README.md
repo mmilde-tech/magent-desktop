@@ -7,21 +7,23 @@ Installable **desktop shell** for [mAgent](https://github.com/mmilde-tech/magent
 | You want… | Use… |
 |-----------|------|
 | **Terminal mAgent (CLI)** | `magent` in PowerShell / Windows Terminal — repo [magent](https://github.com/mmilde-tech/magent) |
-| **mAgent Desktop (window)** | Start menu **mAgent Desktop** or `E:\Program Files\magent-desktop\mAgent.exe` — repo [magent-desktop](https://github.com/mmilde-tech/magent-desktop) |
+| **mAgent Desktop (window)** | Start menu **mAgent Desktop** — repo [magent-desktop](https://github.com/mmilde-tech/magent-desktop) |
 
 Installing Desktop does **not** install or replace terminal mAgent. See **[docs/INSTALL-WINDOWS.md](docs/INSTALL-WINDOWS.md)**.
 
 ## Layout
 
 ```
-E:\work\
+C:\dev\
   magent\                      ← core source (terminal `magent` — do not mix with Desktop)
   magent-desktop\              ← Desktop **source**: build installer here only
 
-E:\Program Files\magent-desktop\   ← **installed app** (mAgent.exe) — run this day to day
+<install folder>\              ← **installed app** (mAgent.exe, folder chosen in the setup wizard) — run this day to day
 ```
 
-Place `magent-desktop` **next to** your `magent` clone. The installer still uses `E:\work\magent\.venv` for Python (see `.env.desktop.local` baked into the install).
+Place `magent-desktop` **next to** your `magent` clone. The installer records the path of your `magent` clone and uses its `.venv` for Python (see `.env.desktop.local` baked into the install).
+
+The commands below use `C:\dev\magent` and `C:\dev\magent-desktop` as examples — use your own folders.
 
 Core updates: `git pull` or edit in `magent`, then **restart mAgent Desktop** — core is loaded live via **PYTHONPATH** (not copied). See [docs/CORE_SYNC.md](docs/CORE_SYNC.md).
 
@@ -36,22 +38,22 @@ Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 ## Setup (Windows)
 
 ```powershell
-cd E:\work\magent-desktop
-.\scripts\setup.ps1
+cd C:\dev\magent-desktop
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
 ```
 
 Requires **Python 3.11+**, **Node.js**, and a working **mAgent** env (llama-server or LM Studio) — same as terminal mAgent.
 
 ## Run without a terminal
 
-`npm` only works inside **`E:\work\magent-desktop`** — not from `C:\Users\mmild`.
+`npm` commands only work inside your **`magent-desktop`** folder (where `package.json` is).
 
 **Desktop shortcut (dev folder)**  
 Double-click **`Launch-mAgent-Desktop.cmd`**, or run once:
 
 ```powershell
-cd E:\work\magent-desktop
-.\scripts\Create-Desktop-Shortcut.ps1
+cd C:\dev\magent-desktop
+powershell -ExecutionPolicy Bypass -File scripts\Create-Desktop-Shortcut.ps1
 ```
 
 That adds **mAgent Desktop** on your Desktop (no PowerShell window).
@@ -71,8 +73,8 @@ Standard Windows wizard → Start menu **mAgent Desktop**. To **update**, run th
 ### Build the setup `.exe` (developers only)
 
 ```powershell
-cd E:\work\magent-desktop
-.\scripts\Build-Installer.ps1
+cd C:\dev\magent-desktop
+powershell -ExecutionPolicy Bypass -File scripts\Build-Installer.ps1
 ```
 
 Output: **`release\`** — give that folder (or the `.exe`) to users.
@@ -90,25 +92,27 @@ From `magent-desktop`:
 | **`npm run release:publish`** | Require a built installer in `release\`; commit + push |
 | **`npm run publish:github`** | Push source/docs changes only (no new `.exe` required) |
 
-PowerShell equivalents: `.\scripts\Release-Desktop.ps1`, `.\scripts\Publish-GitHub.ps1`, `.\scripts\Publish-GitHub.ps1 -SourceOnly`.
+PowerShell equivalents: `powershell -ExecutionPolicy Bypass -File scripts\Release-Desktop.ps1`, `powershell -ExecutionPolicy Bypass -File scripts\Publish-GitHub.ps1`, `powershell -ExecutionPolicy Bypass -File scripts\Publish-GitHub.ps1 -SourceOnly`.
+
+`-ExecutionPolicy Bypass` lets Windows run the script (it blocks `.ps1` files by default) without changing any system setting.
 
 Temp/build artifacts and old installers stay on disk but are ignored via **`.gitignore`** (no manual cleanup before push).
 
-The installed app uses **`E:\work\magent`** for the agent core (`MAGENT_CORE_PATH`).
+The installed app uses **your `magent` clone** for the agent core (`MAGENT_CORE_PATH`).
 
-**Do not run** `mAgent.exe` from inside `E:\work\magent-desktop\` — that folder is source only. Use the **Desktop shortcut** or **`E:\Program Files\magent-desktop\mAgent.exe`**.
+**Do not run** `mAgent.exe` from inside your `magent-desktop` source folder — that folder is source only. Use the **Desktop shortcut** or the Start menu entry **mAgent Desktop**.
 
 If you see `spawn ... python.exe ENOENT`, run:
 
 ```powershell
-cd E:\work\magent-desktop
-.\scripts\Repair-Desktop.ps1
+cd C:\dev\magent-desktop
+powershell -ExecutionPolicy Bypass -File scripts\Repair-Desktop.ps1
 ```
 
 ## Run in development (hot reload)
 
 ```powershell
-cd E:\work\magent-desktop
+cd C:\dev\magent-desktop
 npm run dev
 ```
 

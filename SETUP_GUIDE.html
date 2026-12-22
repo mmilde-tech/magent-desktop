@@ -103,7 +103,7 @@
     <h2 class="card-title">Prerequisites</h2>
     <p>mAgent Desktop is the <b>shell</b>. You still need the <b>agent core</b> and <b>local model</b> stack from <a href="https://github.com/mmilde-tech/magent" target="_blank" rel="noopener">magent</a>:</p>
     <ul class="install-steps">
-      <li><b>Python 3.11+</b> and a <b>magent</b> clone with <code>.venv</code> (e.g. <code>E:\work\magent</code>).</li>
+      <li><b>Python 3.11+</b> and a <b>magent</b> clone with <code>.venv</code> (e.g. <code>C:\dev\magent</code>).</li>
       <li><b>Qwen Coder</b> via <b>llama-server</b> on <code>127.0.0.1:8080</code> — fastest path: <a href="https://github.com/mmilde-tech/magent/blob/main/docs/MAGENT_KIT.md" target="_blank" rel="noopener">mAgent Kit</a> or <a href="https://github.com/mmilde-tech/magent/blob/main/docs/LLAMA_SERVER.md" target="_blank" rel="noopener">LLAMA_SERVER.md</a>.</li>
       <li>Optional <b>vision</b> GGUF on <b>:8081</b> for image attach (same env vars as terminal).</li>
       <li>Place <code>magent-desktop</code> <b>next to</b> <code>magent</code> when developing; the installer records <code>MAGENT_CORE_PATH</code> to your magent folder.</li>
@@ -171,7 +171,7 @@
     <div class="table-wrap"><table>
       <tr><th>Problem</th><th>Try</th></tr>
       <tr><td>Bridge / model offline</td><td>Fix llama first in terminal <code>/doctor</code> · <code>/server</code></td></tr>
-      <tr><td><code>python.exe ENOENT</code></td><td>Dev: <code>.\scripts\Repair-Desktop.ps1</code> · check <code>MAGENT_CORE_PATH</code></td></tr>
+      <tr><td><code>python.exe ENOENT</code></td><td>Dev: <code>powershell -ExecutionPolicy Bypass -File scripts\Repair-Desktop.ps1</code> · check <code>MAGENT_CORE_PATH</code></td></tr>
       <tr><td>Edits wrong project</td><td>Re-pick workspace folder · confirm path in UI</td></tr>
       <tr><td>Stuck after Stop</td><td>Update to latest Desktop + magent core (cancel/recovery fixes)</td></tr>
       <tr><td>MCP panel: “magent folder is too old”</td><td><code>git pull</code> in <code>magent</code>, restart Desktop</td></tr>
@@ -195,9 +195,9 @@
     <details class="more" id="dev-build">
       <summary>Developers — build the installer</summary>
       <div class="details-body">
-        <div class="code"><button type="button" class="copy">Copy</button><pre>cd E:\work\magent-desktop
-.\scripts\setup.ps1
-.\scripts\Build-Installer.ps1</pre></div>
+        <div class="code"><button type="button" class="copy">Copy</button><pre>cd C:\dev\magent-desktop
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
+powershell -ExecutionPolicy Bypass -File scripts\Build-Installer.ps1</pre></div>
         <p>Output: <code>release\mAgent-Desktop-Setup-&lt;version&gt;.exe</code>. Hot reload: <code>npm run dev</code>.</p>
       </div>
     </details>

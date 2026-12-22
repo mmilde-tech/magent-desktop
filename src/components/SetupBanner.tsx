@@ -27,8 +27,8 @@ export function SetupBanner() {
       <AlertDescription>
         <p>
           {status.packaged
-            ? "Bundled Python runtime missing — run bootstrap-runtime.ps1 before packaging, or install Python."
-            : "Bridge not responding — run scripts/setup.ps1 and ensure llama-server is up."}
+            ? "Bundled Python runtime missing — run powershell -ExecutionPolicy Bypass -File scripts\\bootstrap-runtime.ps1 before packaging, or install Python."
+            : "Bridge not responding — run powershell -ExecutionPolicy Bypass -File scripts\\setup.ps1 and ensure llama-server is up."}
         </p>
         <p className="mt-1 font-mono text-xs text-muted-foreground">Python: {status.pythonPath}</p>
       </AlertDescription>

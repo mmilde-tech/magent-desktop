@@ -4,8 +4,8 @@ mAgent Desktop is **two parts**:
 
 | Part | Location | Updates |
 |------|----------|---------|
-| **Agent core** | `E:\work\magent` (shared) | `git pull`, your edits — **no copy into Desktop** |
-| **Desktop shell + bridge UI** | `E:\work\magent-desktop` | Rebuild installer when UI/Electron/bridge Python changes |
+| **Agent core** | your `magent` clone, e.g. `C:\dev\magent` (shared) | `git pull`, your edits — **no copy into Desktop** |
+| **Desktop shell + bridge UI** | your `magent-desktop` clone, e.g. `C:\dev\magent-desktop` | Rebuild installer when UI/Electron/bridge Python changes |
 
 ## Core (automatic path)
 
@@ -13,7 +13,7 @@ The installed app sets `MAGENT_CORE_PATH` and `PYTHONPATH` to your **`magent`** 
 
 So:
 
-1. Edit or `git pull` in **`E:\work\magent`**
+1. Edit or `git pull` in your **`magent`** folder
 2. **Restart mAgent Desktop** (quit from tray, open shortcut again)
 
 The bridge loads Python from that folder on each start. No reinstall needed for core-only changes.
@@ -31,7 +31,7 @@ pip install -e .
 Changes under `magent-desktop\src`, `electron\`, or `bridge\` need a UI build and reinstall:
 
 ```powershell
-cd E:\work\magent-desktop
+cd C:\dev\magent-desktop
 npm run build:ui
 powershell -ExecutionPolicy Bypass -File scripts\Install-Desktop.ps1
 ```
@@ -39,7 +39,7 @@ powershell -ExecutionPolicy Bypass -File scripts\Install-Desktop.ps1
 Or dev hot-reload:
 
 ```powershell
-cd E:\work\magent-desktop
+cd C:\dev\magent-desktop
 npm run dev
 ```
 
@@ -48,7 +48,7 @@ npm run dev
 If Desktop stops finding core:
 
 ```powershell
-cd E:\work\magent-desktop
-.\scripts\setup.ps1
-.\scripts\Install-Desktop.ps1 -SkipBuild
+cd C:\dev\magent-desktop
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
+powershell -ExecutionPolicy Bypass -File scripts\Install-Desktop.ps1 -SkipBuild
 ```

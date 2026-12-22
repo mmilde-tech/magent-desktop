@@ -29,7 +29,7 @@ Desktop install does **not** change terminal mAgent.
 
 After updating Desktop, update the **magent** folder too (`git pull`, then restart the app): features such as MCP servers live there.
 
-You still need **llama-server / LM Studio** on port **8080** and your **magent** core folder (e.g. `E:\work\magent`).
+You still need **llama-server / LM Studio** on port **8080** and your **magent** core folder (e.g. `C:\dev\magent`).
 
 ---
 
@@ -38,10 +38,10 @@ You still need **llama-server / LM Studio** on port **8080** and your **magent**
 Users should only need files in **`release\`**. To **create** that setup after code changes:
 
 ```powershell
-cd E:\work\magent-desktop
-.\scripts\Build-Installer.ps1
+cd C:\dev\magent-desktop
+powershell -ExecutionPolicy Bypass -File scripts\Build-Installer.ps1
 ```
 
 Then share or copy the **`release`** folder (or just the `.exe` + `Install mAgent Desktop.bat`).
 
-Optional: `.\scripts\Install-Desktop.ps1` builds and silently installs on your machine (automation — not for end users).
+Optional: `powershell -ExecutionPolicy Bypass -File scripts\Install-Desktop.ps1` builds and silently installs on your machine (automation — not for end users).

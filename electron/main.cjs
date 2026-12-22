@@ -220,7 +220,7 @@ function showBridgeSetupError(err) {
     (tail ? `--- bridge log (tail) ---\n${tail}\n\n` : "") +
     `Fix: open PowerShell and run:\n` +
     `  cd ${projectRoot()}\n` +
-    `  .\\scripts\\setup.ps1\n\n` +
+    `  powershell -ExecutionPolicy Bypass -File scripts\\setup.ps1\n\n` +
     `Terminal mAgent is unchanged.`;
   dialog.showErrorBox("mAgent Desktop", msg);
 }
@@ -555,7 +555,7 @@ app.whenReady().then(async () => {
   if (!ok) {
     showBridgeSetupError(
       new Error(
-        "Bridge did not start on port 18742. Check that Python and magent-desktop-bridge are installed (scripts\\setup.ps1).",
+        "Bridge did not start on port 18742. Check that Python and magent-desktop-bridge are installed (run: powershell -ExecutionPolicy Bypass -File scripts\\setup.ps1).",
       ),
     );
   }
