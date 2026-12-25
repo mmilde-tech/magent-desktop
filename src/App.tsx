@@ -11,6 +11,7 @@ import { SettingsPanel } from "./components/SettingsPanel";
 import { SetupBanner } from "./components/SetupBanner";
 import { ChipMenu } from "./components/ChipMenu";
 import { BusyPromptDialog } from "./components/BusyPromptDialog";
+import { SetupDialog } from "./components/SetupDialog";
 import { SlashPalette, useSlashPaletteHotkey } from "./components/SlashPalette";
 import { useBridge } from "./hooks/useBridge";
 import { useChatScroll } from "./hooks/useChatScroll";
@@ -108,6 +109,9 @@ export default function App() {
     modelLoadBarActive,
     bridgeError,
     lmError,
+    setup,
+    runSetup,
+    dismissSetup,
     initWorkspace,
     chat,
     cancel,
@@ -299,8 +303,6 @@ export default function App() {
   useEffect(() => {
     if (!connected || !workspace.trim() || ready) return;
     const want = normWorkspace(workspace);
-    const live = ready?.workspace ? normWorkspace(ready.workspace) : "";
-    if (live === want) return;
     if (lastSessionRequestRef.current === want) return;
     startSession(workspace);
   }, [connected, workspace, ready, normWorkspace, startSession]);
@@ -850,6 +852,8 @@ export default function App() {
           if (ready && !busy) chat(cmd);
         }}
       />
+
+      <SetupDialog setup={setup} onRun={runSetup} onClose={dismissSetup} />
 
       <BusyPromptDialog
         open={Boolean(busyPromptText)}

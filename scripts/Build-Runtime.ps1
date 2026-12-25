@@ -102,7 +102,7 @@ Write-Host "pip install magent-agent[web] + magent-desktop-bridge" -ForegroundCo
 # Build isolation does not work in embeddable Python (python*._pth hides the isolated env's setuptools), so
 # install the build backend into the runtime and build in place.
 Invoke-Checked "pip install setuptools" {
-    & $Py -s -m pip install --no-warn-script-location --no-cache-dir --quiet "setuptools>=69" wheel
+    & $Py -s -m pip install --no-warn-script-location --no-cache-dir --quiet "setuptools>=77" wheel
 }
 Invoke-Checked "pip install" {
     & $Py -s -m pip install --no-warn-script-location --no-cache-dir --no-build-isolation "$StageCore[web]" $StageBridge

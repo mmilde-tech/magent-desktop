@@ -42,7 +42,7 @@ cd C:\dev\magent-desktop
 powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
 ```
 
-Requires **Python 3.11+**, **Node.js**, and a working **mAgent** env (llama-server or LM Studio) — same as terminal mAgent.
+Requires **Python 3.11+**, **Node.js** and an **mAgent** core checkout next to this folder. The model is set up on first start (or with `magent setup`).
 
 ## Run without a terminal
 
@@ -67,6 +67,11 @@ Double-click from the repo:
 - **`release\mAgent-Desktop-Setup-<version>.exe`**
 
 Standard Windows wizard → Start menu **mAgent Desktop**. To **update**, run the newer `.exe` again.
+
+**First start:** if no AI model is set up yet, Desktop offers **Set up automatically** — it detects your memory
+and graphics card, downloads the official llama.cpp runtime and a coding model that fits (1.8–17 GB, each file
+SHA-256 checked) and starts using it. Nothing else to install. (Same as `magent setup` in the terminal; an
+existing terminal setup is used as is.)
 
 **Uninstall:** Settings → Apps → **mAgent Desktop**.
 
@@ -115,6 +120,13 @@ powershell -ExecutionPolicy Bypass -File scripts\Repair-Desktop.ps1
 cd C:\dev\magent-desktop
 npm run dev
 ```
+
+## What's new (0.3.61)
+
+- **First-run setup in the app** — no terminal needed to get a local model (core 0.3.3)
+- Bundled core 0.3.3: one-command terminal install, `config.toml`, llama.cpp picks GPU layers itself
+- `scripts/bench_ui_overhead.py` — measures Desktop vs terminal turn time on the same core (same speed within noise)
+- `scripts/e2e_bridge_smoke.py --runtime` tests the bundled runtime the installer ships
 
 ## What's new (0.3.58)
 

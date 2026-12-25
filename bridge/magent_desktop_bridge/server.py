@@ -41,7 +41,7 @@ from magent_desktop_bridge.session_api import (
     switch_model,
 )
 from magent_desktop_bridge.settings_api import apply_setting, settings_snapshot, reset_to_defaults
-from magent_desktop_bridge import mcp_api
+from magent_desktop_bridge import mcp_api, setup_api
 from magent_desktop_bridge.incognito import mark_incognito, persist_turn
 from magent_desktop_bridge.transcript_hydrate import chat_items_from_messages
 from magent_desktop_bridge.workspace_api import list_directory, read_text_file, tree_roots
@@ -388,7 +388,9 @@ def create_app(hub: SessionHub) -> FastAPI:
         await require_ws_auth(ws)
         loop = asyncio.get_running_loop()
         hub.bind_ws(ws, loop)
-        await hub.send({"type": "hello", **version_payload()})
+        await hub.send(
+            {"type": "hello", **version_payload(), **(await asyncio.to_thread(setup_api.setup_status))}
+        )
         if hub.session:
 
             async def _sync_client() -> None:
@@ -438,6 +440,12 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
     if mtype == "sync":
         if hub.session:
             await hub.push_session_state()
+        return
+
+    if mtype == "run_setup":
+        loop = asyncio.get_running_loop()
+        if not setup_api.run_setup(str(msg.get("model") or "auto"), hub.send, loop):
+            await hub.send({"type": "error", "message": "Setup is already running."})
         return
 
     if mtype == "init":
