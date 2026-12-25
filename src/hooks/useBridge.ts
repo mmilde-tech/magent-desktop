@@ -67,6 +67,7 @@ export type ReadyState = {
   workspace: string;
   permission: string;
   lm_online: boolean;
+  provider: ProviderInfo;
   resumed: boolean;
   priorLlmMessages: number;
 };
@@ -143,6 +144,8 @@ export type SettingsPayload = {
   essential: SettingItem[];
   settings_file_hint: string;
 };
+
+export type ProviderInfo = { name: string; kind: string; local: boolean; label: string };
 
 export type SetupModel = { key: string; label: string; size_gb: number; recommended: boolean };
 
@@ -277,6 +280,7 @@ export function useBridge() {
           workspace: String(msg.workspace),
           permission: String(msg.permission),
           lm_online: Boolean(msg.lm_online),
+          provider: (msg.provider as ProviderInfo) || { name: "local", kind: "", local: true, label: "local" },
           resumed,
           priorLlmMessages,
         });

@@ -423,6 +423,17 @@ def create_app(hub: SessionHub) -> FastAPI:
     return app
 
 
+def _provider_info() -> dict[str, Any]:
+    """Active model provider for the UI badge (core 0.3.4+; older cores report local)."""
+    try:
+        from magent import providers
+
+        p = providers.active_provider()
+        return {"name": p.name, "kind": p.kind, "local": p.is_local, "label": p.label}
+    except Exception:
+        return {"name": "local", "kind": "", "local": True, "label": "local"}
+
+
 def _session_rows_for_hub(hub: SessionHub) -> list[dict[str, str]]:
     if not hub.session:
         return []
@@ -498,6 +509,7 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
                 "workspace": str(hub.session.workspace),
                 "permission": hub.session.permission.value,
                 "lm_online": hub.lm_online,
+                "provider": _provider_info(),
                 "resumed": resumed,
                 "transcript": transcript,
                 "prior_llm_messages": len(hub.session.messages),
