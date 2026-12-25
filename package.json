@@ -1,6 +1,6 @@
 {
   "name": "magent-desktop",
-  "version": "0.3.58",
+  "version": "0.3.60",
   "description": "Desktop shell for mAgent — shares core with the terminal edition",
   "private": true,
   "main": "electron/main.cjs",
@@ -12,7 +12,8 @@
     "build:icon": "node scripts/build-icon.mjs",
     "generate:icon": "node scripts/build-icon.mjs",
     "pack": "npm run build:ui && npm run build:icon && electron-builder --win",
-    "bootstrap-runtime": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/bootstrap-runtime.ps1",
+    "bootstrap-runtime": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Build-Runtime.ps1",
+    "build:runtime": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Build-Runtime.ps1",
     "bridge": "python -m magent_desktop_bridge",
     "release:sync-gitignore": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Sync-Release-Gitignore.ps1",
     "release:build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Build-Installer.ps1",
@@ -39,7 +40,7 @@
         "to": "bridge/magent_desktop_bridge"
       },
       {
-        "from": ".env.desktop.local",
+        "from": "build/magent-desktop.env",
         "to": "magent-desktop.env"
       },
       {
