@@ -159,7 +159,7 @@ From the shared core (update `magent`, then restart Desktop — no reinstall):
 - **Ctrl+K command palette** — searchable slash commands (insert or run)
 - **Incognito** — session id `priv-*`, no session JSON / project memory writes
 - **Files + Monaco** — workspace tree and read-only file peek
-- **`npm run bootstrap-runtime`** — optional embeddable Python before `npm run pack`
+- **`npm run build:runtime`** — embeddable Python with `magent-agent` + bridge pip-installed (core 0.3+); `npm run release:build` runs it automatically, so the installer no longer needs a source checkout. Installed builds pick up core changes only from a new installer; dev (`npm run dev`) still uses `../magent` live.
 
 ## Desktop features (v0.2)
 

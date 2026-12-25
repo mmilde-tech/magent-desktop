@@ -1,10 +1,29 @@
 ﻿# Build mAgent-Desktop-Setup-<version>.exe into release\ (no install).
+#
+# The installer is self-contained: it ships runtime\ (embeddable Python with magent-agent + bridge
+# pip-installed, see Build-Runtime.ps1). -SkipRuntime reuses an existing runtime\ (faster rebuilds of UI-only
+# changes; core changes need a fresh runtime).
+param(
+    [switch]$SkipRuntime,
+    [string]$MagentRoot = ""
+)
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 
-if (-not (Test-Path ".env.desktop.local")) {
-    & (Join-Path $Root "scripts\setup.ps1")
+$runtimePy = Join-Path $Root "runtime\python.exe"
+$packagedEnv = Join-Path $Root "build\magent-desktop.env"
+if (-not $SkipRuntime -or -not (Test-Path $runtimePy) -or -not (Test-Path $packagedEnv)) {
+    $rtArgs = @{}
+    if ($MagentRoot) { $rtArgs.MagentRoot = $MagentRoot }
+    & (Join-Path $Root "scripts\Build-Runtime.ps1") @rtArgs
+}
+if (-not (Test-Path $runtimePy)) { throw "runtime\python.exe missing after Build-Runtime" }
+Write-Host ("Bundled runtime: " + (Get-Content (Join-Path $Root "runtime\magent-runtime.json") -Raw).Trim()) -ForegroundColor DarkGray
+
+if (-not (Test-Path "node_modules")) {
+    npm install
+    if ($LASTEXITCODE -ne 0) { throw "npm install failed" }
 }
 
 $pkg = Get-Content (Join-Path $Root "package.json") -Raw | ConvertFrom-Json

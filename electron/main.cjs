@@ -143,10 +143,12 @@ function seedUserEnvIfMissing() {
   loadDesktopEnv();
 }
 
+/** Source checkout of mAgent core to put on PYTHONPATH; "" when the core is pip-installed in the bundled runtime. */
 function magentCorePath() {
   const fromEnv = process.env.MAGENT_CORE_PATH;
   if (fromEnv && fs.existsSync(fromEnv)) return fromEnv;
   if (app.isPackaged) {
+    if (packagedRuntimePython()) return "";
     return path.resolve(projectRoot(), "..", "magent");
   }
   return path.resolve(__dirname, "..", "..", "magent");
@@ -171,7 +173,8 @@ function firstExistingPython() {
   if (fromEnv) candidates.push(fromEnv);
   const packaged = packagedRuntimePython();
   if (packaged) candidates.push(packaged);
-  candidates.push(path.join(magentCorePath(), ".venv", "Scripts", "python.exe"));
+  const core = magentCorePath();
+  if (core) candidates.push(path.join(core, ".venv", "Scripts", "python.exe"));
   candidates.push(path.join(bridgeRoot(), ".venv", "Scripts", "python.exe"));
   candidates.push(path.join(projectRoot(), "bridge", ".venv", "Scripts", "python.exe"));
   for (const c of candidates) {
@@ -183,6 +186,12 @@ function firstExistingPython() {
 function bridgePython() {
   loadDesktopEnv();
   return firstExistingPython();
+}
+
+/** -s for the bundled runtime: embeddable Python would otherwise load the user's %APPDATA%\Python site-packages. */
+function pythonIsolationArgs(py) {
+  const bundled = packagedRuntimePython();
+  return bundled && py === bundled ? ["-s"] : [];
 }
 
 function bridgeLogPath() {
@@ -215,12 +224,14 @@ function showBridgeSetupError(err) {
     `Cannot start the mAgent Python bridge.\n\n` +
     `${err && err.message ? err.message : err}\n\n` +
     `Python tried: ${py}\n` +
-    `Core path: ${magentCorePath()}\n` +
+    `Core path: ${magentCorePath() || "bundled runtime (pip package magent-agent)"}\n` +
     `Log: ${bridgeLogPath()}\n\n` +
     (tail ? `--- bridge log (tail) ---\n${tail}\n\n` : "") +
-    `Fix: open PowerShell and run:\n` +
-    `  cd ${projectRoot()}\n` +
-    `  powershell -ExecutionPolicy Bypass -File scripts\\setup.ps1\n\n` +
+    (app.isPackaged
+      ? `Fix: reinstall mAgent Desktop (the installer ships its own Python runtime).\n\n`
+      : `Fix: open PowerShell and run:\n` +
+        `  cd ${projectRoot()}\n` +
+        `  powershell -ExecutionPolicy Bypass -File scripts\\setup.ps1\n\n`) +
     `Terminal mAgent is unchanged.`;
   dialog.showErrorBox("mAgent Desktop", msg);
 }
@@ -299,7 +310,7 @@ function startBridge() {
   };
 
   try {
-    bridgeProc = spawn(py, ["-m", "magent_desktop_bridge", "--port", String(BRIDGE_PORT)], {
+    bridgeProc = spawn(py, [...pythonIsolationArgs(py), "-m", "magent_desktop_bridge", "--port", String(BRIDGE_PORT)], {
       cwd: bridge,
       env,
       stdio: ["ignore", "pipe", "pipe"],
@@ -361,7 +372,7 @@ function runMagentPythonOneLiner(expr) {
       resolve();
       return;
     }
-    const child = spawn(py, ["-c", expr], {
+    const child = spawn(py, [...pythonIsolationArgs(py), "-c", expr], {
       env,
       cwd,
       windowsHide: true,
@@ -380,7 +391,9 @@ function runMagentPythonOneLiner(expr) {
 }
 
 async function stopModelServers() {
+  // Importing the bridge first maps the legacy core/config names onto magent.* (core 0.3+).
   const expr =
+    "import magent_desktop_bridge; " +
     "from core.user_settings import load_and_apply; load_and_apply(); " +
     "import config; config.refresh_vision_settings(); " +
     "from core import llama_server; llama_server.shutdown_on_agent_exit()";

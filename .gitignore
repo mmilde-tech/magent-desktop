@@ -8,6 +8,8 @@ bridge/.venv/
 bridge/**/__pycache__/
 bridge/**/*.egg-info/
 runtime/
+build/cache/
+build/magent-desktop.env
 .env.desktop.local
 *.log
 *.blockmap
@@ -35,4 +37,4 @@ build/icon-bmp.ico
 # Installers: only current exe in git; exception line auto-updated by scripts/Sync-Release-Gitignore.ps1
 release/archive/
 release/mAgent-Desktop-Setup-*.exe
-!release/mAgent-Desktop-Setup-0.3.58.exe
+!release/mAgent-Desktop-Setup-0.3.60.exe
