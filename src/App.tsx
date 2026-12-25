@@ -729,6 +729,23 @@ export default function App() {
                 else setPendingPermission(id);
               }}
             />
+            {ready?.provider && (
+              <span
+                className={
+                  "shrink-0 rounded-full border px-2 py-0.5 text-[11px] " +
+                  (ready.provider.local
+                    ? "border-border/50 text-muted-foreground"
+                    : "border-amber-500/60 text-amber-600 dark:text-amber-400")
+                }
+                title={
+                  ready.provider.local
+                    ? "The model runs on this computer or your network"
+                    : `Requests go to the cloud provider "${ready.provider.name}"`
+                }
+              >
+                {ready.provider.local ? "local" : `\u2601 ${ready.provider.name}`}
+              </span>
+            )}
             <ChipMenu
               variant="model"
               className="model-select min-w-0 flex-1"

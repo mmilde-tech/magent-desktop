@@ -173,7 +173,9 @@ async def drive(port: int, token: str, workspace: Path, mcp_base: str | None) ->
                                   "mode": "act", "permission": "edit"}))
         ready = await wait_for(lambda m: m.get("type") == "ready", "ready", 90)
         timings["init"] = time.monotonic() - t0
-        print(f"  ready: model={ready.get('model_id')} lm_online={ready.get('lm_online')}")
+        print(f"  ready: model={ready.get('model_id')} lm_online={ready.get('lm_online')} provider={ready.get('provider')}")
+        if (ready.get("provider") or {}).get("local") is not True:
+            raise RuntimeError(f"implicit local setup must report a local provider: {ready.get('provider')}")
 
         t0 = time.monotonic()
         await ws.send(json.dumps({"type": "chat", "text": "Run a shell command that prints a marker."}))

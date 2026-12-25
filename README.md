@@ -121,6 +121,10 @@ cd C:\dev\magent-desktop
 npm run dev
 ```
 
+## What's new (0.3.62)
+
+- **local / ☁ badge** next to the model picker: shows whether requests stay on your computer (core 0.3.4 providers)
+
 ## What's new (0.3.61)
 
 - **First-run setup in the app** — no terminal needed to get a local model (core 0.3.3)
