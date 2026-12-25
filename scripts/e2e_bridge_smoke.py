@@ -206,11 +206,56 @@ async def drive(port: int, token: str, workspace: Path, mcp_base: str | None) ->
     return timings
 
 
+def first_run_hello(bridge_python: list[str], env: dict[str, str]) -> dict:
+    """Start a bridge with no model configured and return its hello (first-run setup offer)."""
+    import urllib.request
+
+    import websockets
+
+    port = _free_port()
+    proc = subprocess.Popen(
+        [*bridge_python, "-m", "magent_desktop_bridge", "--port", str(port)],
+        cwd=str(DESKTOP / "bridge"), env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    try:
+        deadline = time.monotonic() + 60
+        while True:
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=1):
+                    break
+            except OSError:
+                if proc.poll() is not None or time.monotonic() > deadline:
+                    raise RuntimeError("first-run bridge did not start")
+                time.sleep(0.2)
+
+        async def _hello() -> dict:
+            uri = f"ws://127.0.0.1:{port}/ws?token={env['MAGENT_DESKTOP_BRIDGE_TOKEN']}"
+            async with websockets.connect(uri, origin="http://127.0.0.1") as sock:
+                return json.loads(await asyncio.wait_for(sock.recv(), timeout=30))
+
+        return asyncio.run(_hello())
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--core", default=str(DESKTOP.parent / "magent"))
+    ap.add_argument("--runtime", action="store_true",
+                    help="use the bundled runtime\\python.exe (what the installed app runs) instead of the core checkout")
     args = ap.parse_args()
     core = Path(args.core).resolve()
+    bridge_python = [sys.executable]
+    if args.runtime:
+        rt = DESKTOP / "runtime" / ("python.exe" if os.name == "nt" else "bin/python3")
+        if not rt.is_file():
+            print(f"FAIL: no bundled runtime at {rt} (run scripts/Build-Runtime.ps1)")
+            return 1
+        bridge_python = [str(rt), "-s"]
 
     model = FakeModel()
     mcp_server = None
@@ -238,6 +283,7 @@ def main() -> int:
         "PYTHONPATH": os.pathsep.join([str(core), str(DESKTOP / "bridge")]),
         # Isolated state; the fake server answers /health, so no llama-server is started.
         "MAGENT_AGENT_STATE_DIR": str(tmp / "state"),
+        "MAGENT_CONFIG_FILE": str(tmp / "no-config.toml"),
         "MAGENT_LLAMA_SERVER": str(dummy),
         "MAGENT_LLAMA_MODEL": str(dummy),
         "MAGENT_LM_STUDIO_HOST": model.base,
@@ -249,7 +295,7 @@ def main() -> int:
     log = (tmp / "bridge.log").open("w", encoding="utf-8")
     t_start = time.monotonic()
     proc = subprocess.Popen(
-        [sys.executable, "-m", "magent_desktop_bridge", "--port", str(port)],
+        [*bridge_python, "-m", "magent_desktop_bridge", "--port", str(port)],
         cwd=str(DESKTOP / "bridge"), env=env, stdout=log, stderr=subprocess.STDOUT,
     )
     ok = False
@@ -268,11 +314,22 @@ def main() -> int:
                     raise TimeoutError("bridge /health never came up")
                 time.sleep(0.2)
         startup = time.monotonic() - t_start
-        print(f"bridge up in {startup:.2f}s (core: {core})")
+        print(f"bridge up in {startup:.2f}s ({'bundled runtime' if args.runtime else f'core: {core}'})")
         timings = asyncio.run(drive(port, token, workspace, mcp_server.base if mcp_server else None))
         timings = {"bridge_start": startup, **timings}
         if not model.tool_output_seen:
             raise RuntimeError("approved shell output never reached the model")
+        bare = {k: v for k, v in env.items() if not k.startswith(("MAGENT_LLAMA_", "MAGENT_LM_STUDIO", "MAGENT_LLM_STUDIO"))}
+        hello = first_run_hello(bridge_python, bare)
+        if "needs_setup" not in hello:
+            raise RuntimeError("bridge hello has no needs_setup flag")
+        if hello["needs_setup"]:
+            if not hello.get("setup_models"):
+                raise RuntimeError(f"first-run hello without model list: {hello}")
+            rec = [m["key"] for m in hello["setup_models"] if m.get("recommended")]
+            print(f"  first run: setup offered ({hello.get('setup_hardware')}; recommended {rec})")
+        else:
+            print("  first run: not offered (this machine has MAGENT_LLAMA_* user variables)")
         print("timings:", {k: round(v, 2) for k, v in timings.items()})
         ok = True
     except Exception as exc:

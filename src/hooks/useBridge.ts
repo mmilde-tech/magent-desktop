@@ -144,6 +144,18 @@ export type SettingsPayload = {
   settings_file_hint: string;
 };
 
+export type SetupModel = { key: string; label: string; size_gb: number; recommended: boolean };
+
+export type SetupState = {
+  running: boolean;
+  done: boolean;
+  error: string;
+  log: string[];
+  progress: { pct: number; doneMb: number; totalMb: number } | null;
+  hardware: string;
+  models: SetupModel[];
+};
+
 export function useBridge() {
   const wsRef = useRef<WebSocket | null>(null);
   const intentionalCloseRef = useRef(false);
@@ -176,6 +188,7 @@ export function useBridge() {
   const readyRef = useRef<ReadyState | null>(null);
   const [bridgeError, setBridgeError] = useState<string | null>(null);
   const [lmError, setLmError] = useState<string | null>(null);
+  const [setup, setSetup] = useState<SetupState | null>(null);
 
   useEffect(() => {
     readyRef.current = ready;
@@ -342,11 +355,59 @@ export function useBridge() {
         setMcp(msg as unknown as McpState);
         return;
       }
+      if (type === "setup_log") {
+        const line = String(msg.line ?? "");
+        setSetup((prev) => (prev ? { ...prev, log: [...prev.log.slice(-300), line] } : prev));
+        return;
+      }
+      if (type === "setup_progress") {
+        setSetup((prev) =>
+          prev
+            ? {
+                ...prev,
+                progress: {
+                  pct: Number(msg.pct) || 0,
+                  doneMb: Number(msg.done_mb) || 0,
+                  totalMb: Number(msg.total_mb) || 0,
+                },
+              }
+            : prev,
+        );
+        return;
+      }
+      if (type === "setup_done") {
+        setSetup((prev) =>
+          prev
+            ? {
+                ...prev,
+                running: false,
+                done: Boolean(msg.ok),
+                progress: null,
+                error: msg.ok ? "" : String(msg.error || "Setup failed"),
+              }
+            : prev,
+        );
+        if (msg.ok) setLmError(null);
+        return;
+      }
       if (type === "mcp_result") {
         mcpPending.current.get(String(msg.request_id))?.(msg as unknown as McpResult);
         return;
       }
       if (type === "hello") {
+        if (msg.needs_setup) {
+          setSetup((prev) => ({
+            running: false,
+            log: prev?.log || [],
+            progress: null,
+            done: false,
+            error: String(msg.setup_error || ""),
+            hardware: String(msg.setup_hardware || ""),
+            models: (msg.setup_models as SetupModel[]) || [],
+          }));
+        } else {
+          setSetup((prev) => (prev?.running ? prev : null));
+        }
         const proto = String(msg.protocol_version || "");
         const bridgeVer = String(msg.bridge_version || "");
         if (proto && proto !== "1") {
@@ -868,6 +929,16 @@ export function useBridge() {
       }),
     [send],
   );
+  const runSetup = useCallback(
+    (model: string) => {
+      setSetup((prev) =>
+        prev ? { ...prev, running: true, done: false, error: "", log: [], progress: null } : prev,
+      );
+      send({ type: "run_setup", model });
+    },
+    [send],
+  );
+  const dismissSetup = useCallback(() => setSetup(null), []);
   const refreshModels = useCallback(() => send({ type: "list_models" }), [send]);
   const setModel = useCallback(
     (model_id: string) => send({ type: "set_model", model_id }),
@@ -921,6 +992,9 @@ export function useBridge() {
     modelLoadBarActive,
     bridgeError,
     lmError,
+    setup,
+    runSetup,
+    dismissSetup,
     initWorkspace,
     chat,
     cancel,

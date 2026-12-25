@@ -1,4 +1,4 @@
-import { useState, type Key } from "react";
+import { useState } from "react";
 import type { ChatItem, PlanState, WebSource } from "../hooks/useBridge";
 import { cn } from "../lib/utils";
 import { UserMessageBlock } from "./UserMessageBlock";
@@ -53,7 +53,7 @@ export function ChatTranscript({
   const busyLabel = liveBusyLabel(busy, items, lastStatusIndex, liveActivity, liveStream);
   const showLivePlan = Boolean(livePlan?.steps.length);
   const showLiveFooter = Boolean(busyLabel || liveStream || liveActivity || busy || showLivePlan);
-  const [userSticky, setUserSticky] = useState<Record<Key, boolean>>({});
+  const [userSticky, setUserSticky] = useState<Record<string, boolean>>({});
 
   return (
     <div className="chat-transcript pb-2">
