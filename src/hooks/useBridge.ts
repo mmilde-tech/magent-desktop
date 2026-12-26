@@ -147,6 +147,38 @@ export type SettingsPayload = {
 
 export type ProviderInfo = { name: string; kind: string; local: boolean; label: string };
 
+export type ProviderRow = {
+  name: string;
+  kind: string;
+  where: string;
+  model: string;
+  local: boolean;
+  label: string;
+  active: boolean;
+  consent: boolean;
+  problem: string | null;
+};
+
+export type ProvidersState = {
+  rows: ProviderRow[];
+  canSwitch: boolean;
+  note: string;
+  consent: { name: string; text: string } | null;
+  test: { name: string; lines: { ok: boolean; line: string }[] } | null;
+  usage: { lines: string[]; costUsd: number; unpriced: boolean; budgetUsd: number | null } | null;
+  message: string;
+};
+
+const EMPTY_PROVIDERS: ProvidersState = {
+  rows: [],
+  canSwitch: false,
+  note: "",
+  consent: null,
+  test: null,
+  usage: null,
+  message: "",
+};
+
 export type SetupModel = { key: string; label: string; size_gb: number; recommended: boolean };
 
 export type SetupState = {
@@ -192,6 +224,7 @@ export function useBridge() {
   const [bridgeError, setBridgeError] = useState<string | null>(null);
   const [lmError, setLmError] = useState<string | null>(null);
   const [setup, setSetup] = useState<SetupState | null>(null);
+  const [providers, setProviders] = useState<ProvidersState>(EMPTY_PROVIDERS);
 
   useEffect(() => {
     readyRef.current = ready;
@@ -329,6 +362,7 @@ export function useBridge() {
                 workspace: String(msg.workspace),
                 permission: String(msg.permission),
                 session_id: String(msg.session_id),
+                provider: (msg.provider as ProviderInfo) || r.provider,
               }
             : r,
         );
@@ -392,6 +426,44 @@ export function useBridge() {
             : prev,
         );
         if (msg.ok) setLmError(null);
+        return;
+      }
+      if (type === "providers") {
+        setProviders((p) => ({
+          ...p,
+          rows: (msg.rows as ProviderRow[]) || [],
+          canSwitch: Boolean(msg.can_switch),
+          note: String(msg.note || ""),
+        }));
+        return;
+      }
+      if (type === "provider_consent") {
+        setProviders((p) => ({ ...p, consent: { name: String(msg.name), text: String(msg.text) } }));
+        return;
+      }
+      if (type === "provider_test") {
+        setProviders((p) => ({
+          ...p,
+          test: { name: String(msg.name), lines: (msg.lines as { ok: boolean; line: string }[]) || [] },
+        }));
+        return;
+      }
+      if (type === "provider_changed") {
+        const provider = msg.provider as ProviderInfo;
+        setReady((r) => (r ? { ...r, provider, model_id: String(msg.model_id || r.model_id) } : r));
+        setProviders((p) => ({ ...p, consent: null, message: String(msg.message || "") }));
+        return;
+      }
+      if (type === "usage") {
+        setProviders((p) => ({
+          ...p,
+          usage: {
+            lines: (msg.lines as string[]) || [],
+            costUsd: Number(msg.cost_usd) || 0,
+            unpriced: Boolean(msg.unpriced),
+            budgetUsd: msg.budget_usd == null ? null : Number(msg.budget_usd),
+          },
+        }));
         return;
       }
       if (type === "mcp_result") {
@@ -943,6 +1015,19 @@ export function useBridge() {
     [send],
   );
   const dismissSetup = useCallback(() => setSetup(null), []);
+  const loadProviders = useCallback(() => {
+    send({ type: "list_providers" });
+    send({ type: "get_usage" });
+  }, [send]);
+  const switchProvider = useCallback(
+    (name: string, consent = false) => {
+      setProviders((p) => ({ ...p, message: "", test: null }));
+      send({ type: "use_provider", name, consent });
+    },
+    [send],
+  );
+  const declineProviderConsent = useCallback(() => setProviders((p) => ({ ...p, consent: null })), []);
+  const testProvider = useCallback((name: string) => send({ type: "test_provider", name }), [send]);
   const refreshModels = useCallback(() => send({ type: "list_models" }), [send]);
   const setModel = useCallback(
     (model_id: string) => send({ type: "set_model", model_id }),
@@ -999,6 +1084,11 @@ export function useBridge() {
     setup,
     runSetup,
     dismissSetup,
+    providers,
+    loadProviders,
+    switchProvider,
+    declineProviderConsent,
+    testProvider,
     initWorkspace,
     chat,
     cancel,

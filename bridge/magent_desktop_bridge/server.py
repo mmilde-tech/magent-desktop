@@ -41,7 +41,7 @@ from magent_desktop_bridge.session_api import (
     switch_model,
 )
 from magent_desktop_bridge.settings_api import apply_setting, settings_snapshot, reset_to_defaults
-from magent_desktop_bridge import mcp_api, setup_api
+from magent_desktop_bridge import mcp_api, providers_api, setup_api
 from magent_desktop_bridge.incognito import mark_incognito, persist_turn
 from magent_desktop_bridge.transcript_hydrate import chat_items_from_messages
 from magent_desktop_bridge.workspace_api import list_directory, read_text_file, tree_roots
@@ -209,6 +209,7 @@ class SessionHub:
                 "type": "session_state",
                 **session_snapshot(self.session, busy=self._busy, incognito=self.incognito),
                 "queue_depth": self._queue_depth(),
+                "provider": _provider_info(),
             }
         )
 
@@ -544,6 +545,7 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
                 rec = SessionRecord.new(s.workspace, s.model_id, s.permission)
                 s.session_record = rec
                 s.token_totals.reset()
+                providers_api.reset_usage()
                 s.messages = []
                 s.backups = BackupStore(s.workspace)
                 _rebuild_messages(s)
@@ -577,6 +579,7 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
             rec = SessionRecord.new(s.workspace, s.model_id, s.permission)
             s.session_record = rec
             s.token_totals.reset()
+            providers_api.reset_usage()
             s.messages = []
             s.backups = BackupStore(s.workspace)
             _rebuild_messages(s)
@@ -671,6 +674,49 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
             hub.start_task(hub.run_mcp_action({"action": "refresh"}))
         return
 
+    if mtype == "list_providers":
+        await hub.send({"type": "providers", **(await asyncio.to_thread(providers_api.providers_payload))})
+        return
+
+    if mtype == "use_provider":
+        if not hub.session:
+            await hub.send({"type": "error", "message": "Send init first"})
+            return
+        busy = _session_mutation_blocked(hub)
+        if busy:
+            await hub.send({"type": "error", "message": busy})
+            return
+        name = str(msg.get("name", ""))
+        res = await asyncio.to_thread(
+            providers_api.use_provider, hub.session, name, bool(msg.get("consent"))
+        )
+        if res.get("consent_text"):
+            await hub.send({"type": "provider_consent", "name": name, "text": res["consent_text"]})
+            return
+        if not res.get("ok"):
+            await hub.send({"type": "error", "message": res.get("message") or "Provider not changed."})
+        else:
+            hub.model_id = hub.session.model_id
+            await hub.send(
+                {"type": "provider_changed", "provider": _provider_info(), "model_id": hub.model_id,
+                 "message": res.get("message", "")}
+            )
+            payload = await asyncio.to_thread(list_models_payload, hub.session.model_id)
+            await hub.send({"type": "models", **payload})
+            await hub.push_session_state()
+        await hub.send({"type": "providers", **(await asyncio.to_thread(providers_api.providers_payload))})
+        return
+
+    if mtype == "test_provider":
+        name = str(msg.get("name", ""))
+        lines = await asyncio.to_thread(providers_api.test_provider, name)
+        await hub.send({"type": "provider_test", "name": name, "lines": lines})
+        return
+
+    if mtype == "get_usage":
+        await hub.send({"type": "usage", **providers_api.usage_payload()})
+        return
+
     if mtype == "list_models":
         mid = hub.session.model_id if hub.session else ""
         payload = await asyncio.to_thread(list_models_payload, mid)
@@ -759,6 +805,7 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
         rec = SessionRecord.new(s.workspace, s.model_id, s.permission)
         s.session_record = rec
         s.token_totals.reset()
+        providers_api.reset_usage()
         s.messages = []
         s.paths_read_session.clear()
         s.path_read_digests_session.clear()
