@@ -7,6 +7,7 @@ import { FileExplorer } from "./components/FileExplorer";
 import { MAgentWordmark } from "./components/MAgentWordmark";
 import { SessionStatsCluster } from "./components/SessionContextMeter";
 import { SessionsSidebar } from "./components/SessionsSidebar";
+import { InternetMenu } from "./components/InternetMenu";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { SetupBanner } from "./components/SetupBanner";
 import { ChipMenu } from "./components/ChipMenu";
@@ -33,7 +34,7 @@ import {
 import { ChatPromptInput } from "./components/ChatPromptInput";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./components/ui/resizable";
 import { Separator } from "./components/ui/separator";
-import { ChevronDown, Command, Globe, Paperclip, Send, Settings, Square } from "lucide-react";
+import { ChevronDown, Command, Paperclip, Send, Settings, Square } from "lucide-react";
 
 const QUICK_ACTIONS = [
   {
@@ -127,6 +128,10 @@ export default function App() {
     switchProvider,
     declineProviderConsent,
     testProvider,
+    internet,
+    loadInternet,
+    setInternetMode,
+    clearInternetLog,
     refreshModels,
     setModel,
     setMode,
@@ -143,6 +148,7 @@ export default function App() {
   const [busyPromptText, setBusyPromptText] = useState<string | null>(null);
   const [showHome, setShowHome] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<string | undefined>(undefined);
   const bridgeConnecting = !connected && Boolean(bridgeError?.startsWith("Connecting"));
   const bridgeStatusTitle = connected
     ? "Bridge connected (local Python on port 18742)"
@@ -230,12 +236,6 @@ export default function App() {
 
   const activeModelId = ready?.model_id || pendingModel || modelOptions[0]?.id || "";
 
-  // Ask-mode web search switch (core setting web_search_ask; Agent mode never searches).
-  const webSearchOn = Boolean(
-    settings?.categories
-      .flatMap((c) => c.items)
-      .find((it) => it.key === "web_search_ask")?.value,
-  );
 
   const modelProgressPercent = useMemo(
     () => (modelLoadBarActive ? promptReadPercent(liveActivity) : null),
@@ -766,30 +766,15 @@ export default function App() {
               onOpen={() => refreshModels()}
               onChange={(id) => (ready ? setModel(id) : setPendingModel(id))}
             />
-            {mode === "ask" && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-pressed={webSearchOn}
-                disabled={!connected || !settings}
-                title={
-                  webSearchOn
-                    ? "Web search is on for Ask mode — queries go to the search provider. Click to turn off."
-                    : "Let Ask mode search the web and read pages (queries leave this computer)"
-                }
-                onClick={() => setSetting("web_search_ask", !webSearchOn)}
-                className={cn(
-                  "h-8 gap-1.5 font-normal",
-                  webSearchOn
-                    ? "border-sky-400/50 bg-sky-400/10 text-sky-300 hover:bg-sky-400/15"
-                    : "text-muted-foreground",
-                )}
-              >
-                <Globe className="h-3.5 w-3.5" />
-                <span className="text-xs">Web</span>
-              </Button>
-            )}
+            <InternetMenu
+              internet={internet}
+              disabled={!connected}
+              onSet={setInternetMode}
+              onShowLog={() => {
+                setSettingsTab("internet");
+                setSettingsOpen(true);
+              }}
+            />
             {sessionState && sessionState.pending_images.length > 0 && (
               <Badge variant="secondary" className="gap-2">
                 {sessionState.pending_images.length} image(s)
@@ -857,7 +842,10 @@ export default function App() {
 
       <SettingsPanel
         open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
+        onClose={() => {
+          setSettingsOpen(false);
+          setSettingsTab(undefined);
+        }}
         settings={settings}
         onLoad={loadSettings}
         onSet={setSetting}
@@ -870,6 +858,11 @@ export default function App() {
         onUseProvider={switchProvider}
         onDeclineProviderConsent={declineProviderConsent}
         onTestProvider={testProvider}
+        internet={internet}
+        onLoadInternet={loadInternet}
+        onSetInternet={setInternetMode}
+        onClearInternetLog={clearInternetLog}
+        initialTab={settingsTab}
       />
 
       <SlashPalette
@@ -881,7 +874,13 @@ export default function App() {
         }}
       />
 
-      <SetupDialog setup={setup} onRun={runSetup} onClose={dismissSetup} />
+      <SetupDialog
+        setup={setup}
+        onRun={runSetup}
+        onClose={dismissSetup}
+        internetMode={internet.available ? internet.mode : null}
+        onSetInternet={setInternetMode}
+      />
 
       <BusyPromptDialog
         open={Boolean(busyPromptText)}

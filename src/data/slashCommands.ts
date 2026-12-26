@@ -18,6 +18,7 @@ export const SLASH_COMMANDS: SlashCommand[] = [
   { command: "/act", description: "ACT mode — full tools" },
   { command: "/provider", description: "Model providers (switch in Settings → Providers)", passive: true },
   { command: "/usage", description: "Tokens and estimated cloud cost this session", passive: true },
+  { command: "/internet", description: "Internet switch: off (private) / ask / on, and the activity log", passive: true },
   { command: "/model", description: "List models", passive: true },
   { command: "/model sync", description: "Match agent to loaded server model" },
   { command: "/model audit", description: "GGUF trust check" },
