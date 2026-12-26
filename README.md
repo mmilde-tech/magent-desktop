@@ -121,6 +121,13 @@ cd C:\dev\magent-desktop
 npm run dev
 ```
 
+## What's new (0.3.63)
+
+- **Settings → Providers**: see every model provider (local or ☁ cloud), check it, and switch the running
+  session with one click; cloud providers show a one-time notice of what is sent (core 0.4.0)
+- **Usage this session** on the same page: tokens per model and an estimated cloud cost
+- `/provider` and `/usage` in the command palette; the header badge follows a provider switch
+
 ## What's new (0.3.62)
 
 - **local / ☁ badge** next to the model picker: shows whether requests stay on your computer (core 0.3.4 providers)

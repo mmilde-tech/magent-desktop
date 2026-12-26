@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import type { SettingItem, SettingsPayload } from "../hooks/useBridge";
+import type { ProvidersState, SettingItem, SettingsPayload } from "../hooks/useBridge";
 import type { McpRequest, McpState } from "../lib/mcp";
 import { McpPanel } from "./McpPanel";
+import { ProvidersPanel } from "./ProvidersPanel";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { Input } from "./ui/input";
@@ -23,10 +24,32 @@ type Props = {
   onReset: () => void;
   mcp: McpState | null;
   mcpRequest: McpRequest;
+  providers: ProvidersState;
+  busy: boolean;
+  onLoadProviders: () => void;
+  onUseProvider: (name: string, consent?: boolean) => void;
+  onDeclineProviderConsent: () => void;
+  onTestProvider: (name: string) => void;
 };
 
-export function SettingsPanel({ open, onClose, settings, onLoad, onSet, onReset, mcp, mcpRequest }: Props) {
+export function SettingsPanel({
+  open,
+  onClose,
+  settings,
+  onLoad,
+  onSet,
+  onReset,
+  mcp,
+  mcpRequest,
+  providers,
+  busy,
+  onLoadProviders,
+  onUseProvider,
+  onDeclineProviderConsent,
+  onTestProvider,
+}: Props) {
   const [filter, setFilter] = useState("");
+  const [tab, setTab] = useState("essential");
   const [envHints, setEnvHints] = useState<EnvHints | null>(null);
 
   useEffect(() => {
@@ -70,10 +93,11 @@ export function SettingsPanel({ open, onClose, settings, onLoad, onSet, onReset,
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue="essential" className="flex min-h-0 flex-1 flex-col px-6">
+        <Tabs value={tab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col px-6">
           <TabsList className="w-full justify-start">
             <TabsTrigger value="essential">Essential</TabsTrigger>
             <TabsTrigger value="advanced">Advanced</TabsTrigger>
+            <TabsTrigger value="providers">Providers</TabsTrigger>
             <TabsTrigger value="mcp">MCP</TabsTrigger>
             <TabsTrigger value="paths">Paths & server</TabsTrigger>
           </TabsList>
@@ -116,6 +140,18 @@ export function SettingsPanel({ open, onClose, settings, onLoad, onSet, onReset,
                 })
               )}
             </ScrollArea>
+          </TabsContent>
+
+          <TabsContent value="providers" className="mt-3 flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
+            <ProvidersPanel
+              active={open && tab === "providers"}
+              state={providers}
+              busy={busy}
+              onLoad={onLoadProviders}
+              onUse={onUseProvider}
+              onDeclineConsent={onDeclineProviderConsent}
+              onTest={onTestProvider}
+            />
           </TabsContent>
 
           <TabsContent value="mcp" className="mt-3 flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">

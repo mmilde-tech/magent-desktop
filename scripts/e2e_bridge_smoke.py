@@ -186,6 +186,20 @@ async def drive(port: int, token: str, workspace: Path, mcp_base: str | None) ->
         await wait_for(lambda m: m.get("type") == "turn_done", "turn_done", 120)
         timings["turn"] = time.monotonic() - t0
 
+        # Providers page (core 0.4.0+): the implicit local provider is listed and active; usage answers.
+        await ws.send(json.dumps({"type": "list_providers"}))
+        prov = await wait_for(lambda m: m.get("type") == "providers", "providers")
+        rows = prov.get("rows") or []
+        if prov.get("can_switch"):
+            if not any(r.get("active") and r.get("local") for r in rows):
+                raise RuntimeError(f"providers page must show an active local provider: {rows}")
+        print(f"  providers: {[r.get('name') for r in rows]} can_switch={prov.get('can_switch')} {prov.get('note') or ''}")
+        await ws.send(json.dumps({"type": "get_usage"}))
+        usage = await wait_for(lambda m: m.get("type") == "usage", "usage")
+        if prov.get("can_switch") and not usage.get("lines"):
+            raise RuntimeError(f"usage must answer with lines: {usage}")
+        print(f"  usage: {(usage.get('lines') or ['(core too old)'])[0]}")
+
         if mcp_base:
             t0 = time.monotonic()
             await ws.send(json.dumps({"type": "mcp", "action": "save", "name": "e2e",

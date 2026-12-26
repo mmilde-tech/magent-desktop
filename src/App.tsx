@@ -122,6 +122,11 @@ export default function App() {
     resetSettings,
     mcp,
     mcpRequest,
+    providers,
+    loadProviders,
+    switchProvider,
+    declineProviderConsent,
+    testProvider,
     refreshModels,
     setModel,
     setMode,
@@ -859,6 +864,12 @@ export default function App() {
         onReset={resetSettings}
         mcp={mcp}
         mcpRequest={mcpRequest}
+        providers={providers}
+        busy={busy}
+        onLoadProviders={loadProviders}
+        onUseProvider={switchProvider}
+        onDeclineProviderConsent={declineProviderConsent}
+        onTestProvider={testProvider}
       />
 
       <SlashPalette
