@@ -624,6 +624,29 @@ code {
   padding-bottom: 4px;
 }
 
+.plan-card-toggle {
+  width: 100%;
+  gap: 12px;
+  align-items: center;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.plan-card-toggle:hover {
+  color: hsl(var(--foreground) / 0.9);
+}
+
+/* Folded plan: current step after the title, normal case so it reads as text. */
+.plan-card-focus {
+  min-width: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 0.8rem;
+  color: hsl(var(--foreground) / 0.8);
+}
+
 .plan-step {
   display: flex;
   align-items: center;
