@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import type { ProvidersState, SettingItem, SettingsPayload } from "../hooks/useBridge";
+import type { InternetMode, InternetState, ProvidersState, SettingItem, SettingsPayload } from "../hooks/useBridge";
 import type { McpRequest, McpState } from "../lib/mcp";
+import { InternetPanel } from "./InternetPanel";
 import { McpPanel } from "./McpPanel";
 import { ProvidersPanel } from "./ProvidersPanel";
 import { Button } from "./ui/button";
@@ -30,6 +31,12 @@ type Props = {
   onUseProvider: (name: string, consent?: boolean) => void;
   onDeclineProviderConsent: () => void;
   onTestProvider: (name: string) => void;
+  internet: InternetState;
+  onLoadInternet: () => void;
+  onSetInternet: (mode: InternetMode) => void;
+  onClearInternetLog: () => void;
+  /** Tab to show when the dialog opens (e.g. "internet" from the header menu). */
+  initialTab?: string;
 };
 
 export function SettingsPanel({
@@ -47,9 +54,18 @@ export function SettingsPanel({
   onUseProvider,
   onDeclineProviderConsent,
   onTestProvider,
+  internet,
+  onLoadInternet,
+  onSetInternet,
+  onClearInternetLog,
+  initialTab,
 }: Props) {
   const [filter, setFilter] = useState("");
   const [tab, setTab] = useState("essential");
+
+  useEffect(() => {
+    if (open && initialTab) setTab(initialTab);
+  }, [open, initialTab]);
   const [envHints, setEnvHints] = useState<EnvHints | null>(null);
 
   useEffect(() => {
@@ -98,6 +114,7 @@ export function SettingsPanel({
             <TabsTrigger value="essential">Essential</TabsTrigger>
             <TabsTrigger value="advanced">Advanced</TabsTrigger>
             <TabsTrigger value="providers">Providers</TabsTrigger>
+            <TabsTrigger value="internet">Internet</TabsTrigger>
             <TabsTrigger value="mcp">MCP</TabsTrigger>
             <TabsTrigger value="paths">Paths & server</TabsTrigger>
           </TabsList>
@@ -151,6 +168,16 @@ export function SettingsPanel({
               onUse={onUseProvider}
               onDeclineConsent={onDeclineProviderConsent}
               onTest={onTestProvider}
+            />
+          </TabsContent>
+
+          <TabsContent value="internet" className="mt-3 flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
+            <InternetPanel
+              active={open && tab === "internet"}
+              state={internet}
+              onLoad={onLoadInternet}
+              onSet={onSetInternet}
+              onClearLog={onClearInternetLog}
             />
           </TabsContent>
 

@@ -179,6 +179,41 @@ const EMPTY_PROVIDERS: ProvidersState = {
   message: "",
 };
 
+export type InternetMode = "off" | "ask" | "on";
+
+export type InternetLogRow = { time: string; kind: string; detail: string; outcome: string };
+
+/** Internet switch (core security/internet.py): off = private, ask = approve each online action, on. */
+export type InternetState = {
+  available: boolean;
+  mode: InternetMode;
+  source: string;
+  summary: string;
+  log: InternetLogRow[];
+  note: string;
+};
+
+const DEFAULT_INTERNET: InternetState = {
+  available: false,
+  mode: "ask",
+  source: "",
+  summary: "",
+  log: [],
+  note: "",
+};
+
+function parseInternet(msg: Record<string, unknown>, prev: InternetState, keepLog: boolean): InternetState {
+  const mode = String(msg.mode || "ask");
+  return {
+    available: Boolean(msg.available),
+    mode: (mode === "off" || mode === "on" ? mode : "ask") as InternetMode,
+    source: String(msg.source || ""),
+    summary: String(msg.summary || ""),
+    log: keepLog ? prev.log : ((msg.log as InternetLogRow[]) || []),
+    note: String(msg.note || ""),
+  };
+}
+
 export type SetupModel = { key: string; label: string; size_gb: number; recommended: boolean };
 
 export type SetupState = {
@@ -225,6 +260,7 @@ export function useBridge() {
   const [lmError, setLmError] = useState<string | null>(null);
   const [setup, setSetup] = useState<SetupState | null>(null);
   const [providers, setProviders] = useState<ProvidersState>(EMPTY_PROVIDERS);
+  const [internet, setInternet] = useState<InternetState>(DEFAULT_INTERNET);
 
   useEffect(() => {
     readyRef.current = ready;
@@ -354,6 +390,10 @@ export function useBridge() {
         if (ctx) setContextMemory(ctx);
         setBusy(Boolean(msg.busy));
         setQueueDepth(Number(msg.queue_depth) || 0);
+        if (msg.internet && typeof msg.internet === "object") {
+          // session_state carries no log: keep the one loaded by Settings -> Internet.
+          setInternet((prev) => parseInternet(msg.internet as Record<string, unknown>, prev, true));
+        }
         setReady((r) =>
           r
             ? {
@@ -435,6 +475,10 @@ export function useBridge() {
           canSwitch: Boolean(msg.can_switch),
           note: String(msg.note || ""),
         }));
+        return;
+      }
+      if (type === "internet") {
+        setInternet((prev) => parseInternet(msg, prev, false));
         return;
       }
       if (type === "provider_consent") {
@@ -803,6 +847,8 @@ export function useBridge() {
         if (!isLiveSocket()) return;
         setConnected(true);
         setBridgeError(null);
+        // Internet switch state for the header and first-run setup (no session needed).
+        ws.send(JSON.stringify({ type: "get_internet" }));
         const r = readyRef.current;
         if (r?.workspace) {
           ws.send(
@@ -1028,6 +1074,15 @@ export function useBridge() {
   );
   const declineProviderConsent = useCallback(() => setProviders((p) => ({ ...p, consent: null })), []);
   const testProvider = useCallback((name: string) => send({ type: "test_provider", name }), [send]);
+  const loadInternet = useCallback(() => send({ type: "get_internet", log: true }), [send]);
+  const setInternetMode = useCallback(
+    (mode: InternetMode) => {
+      setInternet((prev) => ({ ...prev, mode })); // show at once; the bridge answers with the saved state
+      send({ type: "set_internet", mode });
+    },
+    [send],
+  );
+  const clearInternetLog = useCallback(() => send({ type: "clear_internet_log" }), [send]);
   const refreshModels = useCallback(() => send({ type: "list_models" }), [send]);
   const setModel = useCallback(
     (model_id: string) => send({ type: "set_model", model_id }),
@@ -1089,6 +1144,10 @@ export function useBridge() {
     switchProvider,
     declineProviderConsent,
     testProvider,
+    internet,
+    loadInternet,
+    setInternetMode,
+    clearInternetLog,
     initWorkspace,
     chat,
     cancel,

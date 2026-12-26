@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { SetupState } from "../hooks/useBridge";
+import type { InternetMode, SetupState } from "../hooks/useBridge";
+import { INTERNET_OPTIONS } from "./InternetMenu";
 import { Button } from "./ui/button";
 import {
   Dialog,
@@ -14,10 +15,13 @@ type Props = {
   setup: SetupState | null;
   onRun: (model: string) => void;
   onClose: () => void;
+  /** Current internet switch; null when the core is too old to have one. */
+  internetMode: InternetMode | null;
+  onSetInternet: (mode: InternetMode) => void;
 };
 
 /** First run: no local model configured. Runs core `magent setup` through the bridge. */
-export function SetupDialog({ setup, onRun, onClose }: Props) {
+export function SetupDialog({ setup, onRun, onClose, internetMode, onSetInternet }: Props) {
   const recommended = setup?.models.find((m) => m.recommended)?.key || "auto";
   const [model, setModel] = useState(recommended);
   const logRef = useRef<HTMLPreElement>(null);
@@ -61,6 +65,28 @@ export function SetupDialog({ setup, onRun, onClose }: Props) {
                 </label>
               ))}
             </div>
+            {internetMode && (
+              <div className="space-y-1">
+                <p className="font-medium">May mAgent use the internet (web search, git push/pull, downloads)?</p>
+                {INTERNET_OPTIONS.map((o) => (
+                  <label key={o.mode} className="flex cursor-pointer items-start gap-2">
+                    <input
+                      type="radio"
+                      name="setup-internet"
+                      className="mt-1"
+                      checked={internetMode === o.mode}
+                      onChange={() => onSetInternet(o.mode)}
+                    />
+                    <span>
+                      {o.label}
+                      {o.mode === "ask" && <span className="text-primary"> (recommended)</span>}
+                      <span className="block text-xs text-muted-foreground">{o.hint}</span>
+                    </span>
+                  </label>
+                ))}
+                <p className="text-xs text-muted-foreground">You can change this at any time with the internet button.</p>
+              </div>
+            )}
           </div>
         )}
 

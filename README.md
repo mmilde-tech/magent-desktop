@@ -121,6 +121,15 @@ cd C:\dev\magent-desktop
 npm run dev
 ```
 
+## What's new (0.3.64)
+
+- **Internet button** in the header: 🔒 Private (nothing goes online, no cloud models) · Ask first (default:
+  each web search, page, git push or download is shown and waits for you in the normal approval dialog) ·
+  🌐 On (searches and git fetch/pull run freely; pushes and installs still ask). Replaces the Ask-only Web
+  switch: web search now works in Agent mode too (core 0.4.1)
+- **Settings → Internet**: the switch explained, and this session's activity log of online actions
+- First-run setup asks the internet question once; `/internet` in the command palette
+
 ## What's new (0.3.63)
 
 - **Settings → Providers**: see every model provider (local or ☁ cloud), check it, and switch the running

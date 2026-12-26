@@ -199,6 +199,12 @@ async def drive(port: int, token: str, workspace: Path, mcp_base: str | None) ->
         if prov.get("can_switch") and not usage.get("lines"):
             raise RuntimeError(f"usage must answer with lines: {usage}")
         print(f"  usage: {(usage.get('lines') or ['(core too old)'])[0]}")
+        # Internet switch (core 0.4.1+). Read only: setting it would write the user's config.toml.
+        await ws.send(json.dumps({"type": "get_internet", "log": True}))
+        net = await wait_for(lambda m: m.get("type") == "internet", "internet")
+        if net.get("available") and net.get("mode") not in ("off", "ask", "on"):
+            raise RuntimeError(f"internet mode must be off/ask/on: {net}")
+        print(f"  internet: {net.get('mode') if net.get('available') else '(core too old)'} ({net.get('source', '')})")
 
         if mcp_base:
             t0 = time.monotonic()

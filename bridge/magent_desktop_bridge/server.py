@@ -41,7 +41,7 @@ from magent_desktop_bridge.session_api import (
     switch_model,
 )
 from magent_desktop_bridge.settings_api import apply_setting, settings_snapshot, reset_to_defaults
-from magent_desktop_bridge import mcp_api, providers_api, setup_api
+from magent_desktop_bridge import internet_api, mcp_api, providers_api, setup_api
 from magent_desktop_bridge.incognito import mark_incognito, persist_turn
 from magent_desktop_bridge.transcript_hydrate import chat_items_from_messages
 from magent_desktop_bridge.workspace_api import list_directory, read_text_file, tree_roots
@@ -210,6 +210,7 @@ class SessionHub:
                 **session_snapshot(self.session, busy=self._busy, incognito=self.incognito),
                 "queue_depth": self._queue_depth(),
                 "provider": _provider_info(),
+                "internet": internet_api.payload(),
             }
         )
 
@@ -711,6 +712,25 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
         name = str(msg.get("name", ""))
         lines = await asyncio.to_thread(providers_api.test_provider, name)
         await hub.send({"type": "provider_test", "name": name, "lines": lines})
+        return
+
+    if mtype == "get_internet":
+        await hub.send({"type": "internet", **internet_api.payload(with_log=bool(msg.get("log")))})
+        return
+
+    if mtype == "set_internet":
+        # Allowed during a turn: switching off must apply to the next online action at once.
+        mode = str(msg.get("mode", "")).strip().lower()
+        if mode not in ("off", "ask", "on"):
+            await hub.send({"type": "error", "message": f"Unknown internet mode: {mode}"})
+            return
+        data = await asyncio.to_thread(internet_api.set_mode, hub.session, mode)
+        await hub.send({"type": "internet", **data})
+        await hub.send({"type": "providers", **(await asyncio.to_thread(providers_api.providers_payload))})
+        return
+
+    if mtype == "clear_internet_log":
+        await hub.send({"type": "internet", **internet_api.clear_log()})
         return
 
     if mtype == "get_usage":
