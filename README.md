@@ -121,6 +121,12 @@ cd C:\dev\magent-desktop
 npm run dev
 ```
 
+## What's new (0.3.65)
+
+- **Collapsible prompt and plan**: click the chevron by **You** to fold your prompt to a two-line preview
+  (long prompts start folded); click the plan header to fold the checklist to one line that still shows the
+  step being worked on
+
 ## What's new (0.3.64)
 
 - **Internet button** in the header: 🔒 Private (nothing goes online, no cloud models) · Ask first (default:

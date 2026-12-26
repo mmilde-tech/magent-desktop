@@ -1,14 +1,22 @@
+import { ChevronDown } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { CollapsiblePanel } from "./CollapsiblePanel";
+import { cn } from "../lib/utils";
 import { Markdown } from "./Markdown";
 
 const LONG_CHAR_THRESHOLD = 380;
 const LONG_LINE_THRESHOLD = 7;
+/** Shorter than this (and one line) there is nothing to fold away. */
+const COLLAPSIBLE_CHAR_THRESHOLD = 120;
 
 function isLongPrompt(text: string): boolean {
   const t = text.trim();
   if (t.length > LONG_CHAR_THRESHOLD) return true;
   return t.split("\n").length >= LONG_LINE_THRESHOLD;
+}
+
+function isCollapsible(text: string): boolean {
+  const t = text.trim();
+  return t.length > COLLAPSIBLE_CHAR_THRESHOLD || t.includes("\n");
 }
 
 type Props = {
@@ -17,22 +25,20 @@ type Props = {
   onStickyAllowed?: (allowed: boolean) => void;
 };
 
+/** The user's prompt. Any prompt longer than one short line can be folded to a two-line preview;
+ * long prompts start folded. */
 export function UserMessageBlock({ text, onStickyAllowed }: Props) {
   const long = useMemo(() => isLongPrompt(text), [text]);
-  const [open, setOpen] = useState(false);
+  const collapsible = useMemo(() => isCollapsible(text), [text]);
+  const [open, setOpen] = useState(!long);
   const lineCount = text.split("\n").length;
-  const preview = text.trim().split("\n")[0]?.slice(0, 100) || "";
 
   useEffect(() => {
     if (!onStickyAllowed) return;
-    if (!long) {
-      onStickyAllowed(true);
-      return;
-    }
-    onStickyAllowed(!open);
+    onStickyAllowed(!open || !long);
   }, [long, open, onStickyAllowed]);
 
-  if (!long) {
+  if (!collapsible) {
     return (
       <>
         <p className="chat-message-label text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
@@ -44,23 +50,36 @@ export function UserMessageBlock({ text, onStickyAllowed }: Props) {
   }
 
   return (
-    <CollapsiblePanel
-      defaultOpen={false}
-      open={open}
-      onOpenChange={setOpen}
-      variant="neutral"
-      scrollMaxHeight="min(42vh, 360px)"
-      title={
-        <span className="text-sm font-medium text-foreground">
-          You
-          <span className="ml-2 font-normal text-muted-foreground">
-            {open ? "Full prompt" : preview ? `— ${preview}${text.length > preview.length ? "…" : ""}` : "Long prompt"}
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        title={open ? "Collapse prompt" : "Expand prompt"}
+        className="chat-message-label group flex items-center gap-1.5 rounded text-[10px] font-medium uppercase tracking-wide text-muted-foreground hover:text-foreground"
+      >
+        <ChevronDown
+          className={cn("h-3.5 w-3.5 transition-transform", !open && "-rotate-90")}
+          aria-hidden
+        />
+        You
+        {!open && (
+          <span className="font-normal normal-case tracking-normal opacity-70">
+            · {lineCount > 1 ? `${lineCount} lines` : `${text.trim().length} characters`} — click to expand
           </span>
-        </span>
-      }
-      meta={open ? `${lineCount} lines` : "Collapsed — expand to read"}
-    >
-      <Markdown text={text} />
-    </CollapsiblePanel>
+        )}
+      </button>
+      {open ? (
+        <Markdown text={text} />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="line-clamp-2 w-full cursor-pointer text-left text-sm text-foreground/75 hover:text-foreground"
+        >
+          {text.trim()}
+        </button>
+      )}
+    </>
   );
 }
