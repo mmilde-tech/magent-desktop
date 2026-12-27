@@ -3,7 +3,8 @@
 """Start the real bridge against the mAgent core checkout and a fake OpenAI-compatible model server.
 
 Checks: hello/version, init (session ready), chat turn with a shell confirm (approved), tool result
-reaches the model, turn_done, MCP server add + connect + tool list, timings for each phase.
+reaches the model, turn_done, Anthropic skill question (denied), MCP server add + connect + tool list,
+timings for each phase.
 
 Usage (from magent-desktop):
     <core>/.venv/Scripts/python scripts/e2e_bridge_smoke.py [--core ../magent]
@@ -205,6 +206,27 @@ async def drive(port: int, token: str, workspace: Path, mcp_base: str | None) ->
         if net.get("available") and net.get("mode") not in ("off", "ask", "on"):
             raise RuntimeError(f"internet mode must be off/ask/on: {net}")
         print(f"  internet: {net.get('mode') if net.get('available') else '(core too old)'} ({net.get('source', '')})")
+
+        # Anthropic skills (core 0.4.2+): a PowerPoint request asks before the pptx skill is used — with an
+        # "Always use this skill" button. Denied here, so nothing is downloaded (no network in this test).
+        t0 = time.monotonic()
+        await ws.send(json.dumps({"type": "chat", "text": "Make a PowerPoint presentation about the e2e marker."}))
+        titles: list[str] = []
+        while True:
+            msg = await wait_for(lambda m: m.get("type") in ("confirm_request", "turn_done"), "confirm_request", 120)
+            if msg["type"] == "turn_done":
+                break
+            titles.append(str(msg.get("title")))
+            if msg.get("title") == "Skill":
+                if "pptx" not in str(msg.get("body")) or msg.get("allow_always_label") != "Always use this skill":
+                    raise RuntimeError(f"skill question looks wrong: {msg}")
+                if msg.get("escalates_to_full"):
+                    raise RuntimeError("Always for a skill must never grant FULL access")
+            await ws.send(json.dumps({"type": "confirm_response", "id": msg["id"], "ok": False}))
+        timings["skill_turn"] = time.monotonic() - t0
+        if titles[:1] != ["Skill"]:
+            raise RuntimeError(f"expected the skill question first, got {titles}")
+        print(f"  skills: asked {titles[0]!r} before the turn - denied")
 
         if mcp_base:
             t0 = time.monotonic()

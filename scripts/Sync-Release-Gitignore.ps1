@@ -27,11 +27,21 @@ if (-not (Test-Path $setupPath)) {
 
 $exception = "!release/mAgent-Desktop-Setup-$trackVersion.exe"
 
+# GitHub rejects files over 100 MB: keep such installers out of git
+# (exception line written commented out) and ship them as a GitHub Release asset instead.
+$githubLimit = 100MB
+$trackedSetup = Join-Path $releaseDir "mAgent-Desktop-Setup-$trackVersion.exe"
+if ((Test-Path $trackedSetup) -and ((Get-Item $trackedSetup).Length -ge $githubLimit)) {
+    $sizeMb = [math]::Round((Get-Item $trackedSetup).Length / 1MB, 1)
+    Write-Host "Installer v$trackVersion is $sizeMb MB (GitHub limit 100 MB) - not tracking it in git." -ForegroundColor Yellow
+    $exception = "#$exception"
+}
+
 $gitignorePath = Join-Path $Root ".gitignore"
 $lines = Get-Content $gitignorePath
 $updated = $false
 $newLines = foreach ($line in $lines) {
-    if ($line -match '^!release/mAgent-Desktop-Setup-') {
+    if ($line -match '^#?!release/mAgent-Desktop-Setup-') {
         $updated = $true
         $exception
     } else {

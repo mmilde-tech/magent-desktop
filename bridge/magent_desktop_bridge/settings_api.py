@@ -33,6 +33,10 @@ CATEGORY_INTRO: dict[str, str] = {
         "and experimental tool formats."
     ),
     "MCP": "Connections to other apps and services. Manage servers in the MCP tab.",
+    "Skills": (
+        "Anthropic's public skills (Word, PDF, PowerPoint, Excel, web design, testing …) are used when a "
+        "request fits one. mAgent asks first — Allow, Always use this skill, or Deny. /skills lists them."
+    ),
     "Chat & UI": (
         "What you see in chat: streaming detail, edit diffs, and confirmation dialogs."
     ),

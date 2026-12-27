@@ -121,6 +121,15 @@ cd C:\dev\magent-desktop
 npm run dev
 ```
 
+## What's new (0.3.66)
+
+- **Anthropic skills**: when a request fits one of Anthropic's public skills (Word, PDF, PowerPoint, Excel,
+  web design, web app testing, MCP server building …) the approval dialog asks first — **Allow** (this request),
+  **Always use this skill**, or **Deny**. "Always" never changes shell permissions. Settings → Skills switches
+  the feature or "Use without asking"; `/skills` in the command palette lists them (core 0.4.2)
+- **Agent sets up MCP connections**: ask e.g. "set up an MCP connection to Figma and check that it works" —
+  the agent finds the server, adds it after your approval, signs in and tests it (core 0.4.2)
+
 ## What's new (0.3.65)
 
 - **Collapsible prompt and plan**: click the chevron by **You** to fold your prompt to a two-line preview

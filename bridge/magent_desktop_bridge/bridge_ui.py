@@ -280,6 +280,15 @@ class BridgeAgentUI:
     def confirm_project_test_run(self, reason: str, command: str) -> str:
         return self.confirm_project_test(reason, command)
 
+    def confirm_skill_use(self, reason: str) -> str:
+        """Anthropic skill for this request (core/anthropic_skills.py): "once" | "always" | "cancel"."""
+        if not self.broker:
+            return "once" if self.confirm("Skill", reason, False) else "cancel"
+        r = self.broker.request("Skill", reason, True, allow_always_label="Always use this skill")
+        if not r.get("ok"):
+            return "cancel"
+        return "always" if r.get("allow_always") else "once"
+
     def confirm_package_install(self, req: PackageInstallRequest, reason: str) -> bool:
         body = reason or format_package_install_prompt(req)
         if req.global_install:
