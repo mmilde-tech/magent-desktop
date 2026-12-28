@@ -44,10 +44,16 @@ from magent_desktop_bridge.settings_api import apply_setting, settings_snapshot,
 from magent_desktop_bridge import internet_api, mcp_api, providers_api, setup_api
 from magent_desktop_bridge.incognito import mark_incognito, persist_turn
 from magent_desktop_bridge.transcript_hydrate import chat_items_from_messages
-from magent_desktop_bridge.workspace_api import list_directory, read_text_file, tree_roots
+from magent_desktop_bridge.workspace_api import (
+    file_changes,
+    list_directory,
+    mark_backup_session_start,
+    new_backup_store,
+    read_text_file,
+    tree_roots,
+)
 import config
 from interface.commands import _rebuild_messages
-from security.backups import BackupStore
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 18742
@@ -244,6 +250,7 @@ class SessionHub:
         if err or not session or not model_id or not ws_path or permission is None:
             return err or "bootstrap failed"
         self.session = session
+        mark_backup_session_start(getattr(session, "backups", None))
         self.model_id = model_id
         self.lm_online = lm_online
         # Desktop UI: verbose stream flushes huge tool-arg previews over WS; keep terminal default.
@@ -373,6 +380,17 @@ def create_app(hub: SessionHub) -> FastAPI:
         if not path:
             return {"error": "path required"}
         return read_text_file(hub.session.workspace, path)
+
+    @app.get("/api/workspace/file-changes")
+    def workspace_file_changes(path: str = "") -> dict[str, Any]:
+        """Original content of a file the agent changed this session (for the diff peek)."""
+        if not hub.session:
+            return {"error": "no session"}
+        if not path:
+            return {"error": "path required"}
+        return file_changes(
+            getattr(hub.session, "backups", None), hub.session.workspace, path
+        )
 
     @app.get("/api/env-hints")
     def env_hints() -> dict[str, str]:
@@ -548,7 +566,7 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
                 s.token_totals.reset()
                 providers_api.reset_usage()
                 s.messages = []
-                s.backups = BackupStore(s.workspace)
+                s.backups = new_backup_store(s.workspace)
                 _rebuild_messages(s)
                 rec.save()
             await hub.push_session_state()
@@ -582,7 +600,7 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
             s.token_totals.reset()
             providers_api.reset_usage()
             s.messages = []
-            s.backups = BackupStore(s.workspace)
+            s.backups = new_backup_store(s.workspace)
             _rebuild_messages(s)
             rec.save()
             await hub.push_session_state()
@@ -829,7 +847,7 @@ async def handle_client_message(hub: SessionHub, msg: dict[str, Any]) -> None:
         s.messages = []
         s.paths_read_session.clear()
         s.path_read_digests_session.clear()
-        s.backups = BackupStore(s.workspace)
+        s.backups = new_backup_store(s.workspace)
         _rebuild_messages(s)
         if hub.incognito:
             mark_incognito(s)

@@ -88,6 +88,8 @@ function modelDisplayName(id: string) {
   return id.split("/").pop() || id;
 }
 
+const FILES_COLLAPSED_KEY = "magent-desktop-files-collapsed";
+
 export default function App() {
   const bridge = useBridge();
   const {
@@ -156,7 +158,9 @@ export default function App() {
       ? "Connecting to local bridge…"
       : bridgeError || "Bridge offline — Python bridge not connected. Restart the app or run: powershell -ExecutionPolicy Bypass -File scripts\\Repair-Desktop.ps1";
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [showFiles, setShowFiles] = useState(false);
+  const [filesCollapsed, setFilesCollapsed] = useState(
+    () => localStorage.getItem(FILES_COLLAPSED_KEY) === "1",
+  );
   const [editorOpen, setEditorOpen] = useState(false);
   const [editorFile, setEditorFile] = useState<string | null>(null);
   const [incognitoNext, setIncognitoNext] = useState(false);
@@ -175,7 +179,6 @@ export default function App() {
     chatScrollRevision,
   );
   const editorPanelRef = useRef<ImperativePanelHandle>(null);
-  const filesPanelRef = useRef<ImperativePanelHandle>(null);
 
   useSlashPaletteHotkey(() => setPaletteOpen(true));
 
@@ -199,23 +202,24 @@ export default function App() {
     }
   }, [editorVisible, editorFile]);
 
-  useEffect(() => {
-    const panel = filesPanelRef.current;
-    if (!panel) return;
-    if (showFiles) {
-      try {
-        panel.expand(38);
-      } catch {
-        /* mount race */
-      }
-    } else {
-      try {
-        panel.collapse();
-      } catch {
-        /* ignore */
-      }
-    }
-  }, [showFiles]);
+  const toggleFilesCollapsed = useCallback(() => {
+    setFilesCollapsed((v) => {
+      const next = !v;
+      localStorage.setItem(FILES_COLLAPSED_KEY, next ? "1" : "0");
+      return next;
+    });
+  }, []);
+
+  /** Bumps each time the agent reports an edit to the open file, so the peek reloads. */
+  const editorFileRevision = useMemo(() => {
+    if (!editorFile) return 0;
+    const want = editorFile.replace(/\\/g, "/").replace(/^\.\//, "").toLowerCase();
+    return items.filter(
+      (it) =>
+        it.kind === "edit_diff" &&
+        it.path.replace(/\\/g, "/").replace(/^\.\//, "").toLowerCase() === want,
+    ).length;
+  }, [items, editorFile]);
 
   const mode = sessionState?.mode || pendingMode;
   const permission =
@@ -414,10 +418,10 @@ export default function App() {
 
         <ResizablePanelGroup
           direction="vertical"
-          autoSaveId="magent-desktop-sidebar-split"
+          autoSaveId="magent-desktop-sidebar-files"
           className="mt-2 min-h-0 flex-1"
         >
-          <ResizablePanel defaultSize={58} minSize={22} className="flex min-h-0 flex-col">
+          <ResizablePanel id="sessions" order={1} defaultSize={58} minSize={22} className="flex min-h-0 flex-col">
             <SessionsSidebar
               sessions={sessions}
               ready={ready}
@@ -442,25 +446,39 @@ export default function App() {
               }}
             />
           </ResizablePanel>
-          {showFiles ? <ResizableHandle withHandle axis="horizontal" /> : null}
-          <ResizablePanel
-            ref={filesPanelRef}
-            defaultSize={0}
-            minSize={18}
-            maxSize={72}
-            collapsible
-            collapsedSize={0}
-            className="flex min-h-0 flex-col"
-          >
-            {showFiles ? (
-              <FileExplorer
-                ready={!!ready?.workspace}
-                workspace={ready?.workspace || ""}
-                onOpenFile={openFile}
-              />
-            ) : null}
-          </ResizablePanel>
+          {filesCollapsed ? null : (
+            <>
+              <ResizableHandle withHandle axis="horizontal" />
+              <ResizablePanel
+                id="files"
+                order={2}
+                defaultSize={42}
+                minSize={18}
+                maxSize={78}
+                className="flex min-h-0 flex-col pt-1"
+              >
+                <FileExplorer
+                  ready={!!ready?.workspace}
+                  workspace={ready?.workspace || ""}
+                  onOpenFile={openFile}
+                  onToggleCollapsed={toggleFilesCollapsed}
+                />
+              </ResizablePanel>
+            </>
+          )}
         </ResizablePanelGroup>
+
+        {filesCollapsed ? (
+          <div className="shrink-0 pt-2">
+            <FileExplorer
+              ready={!!ready?.workspace}
+              workspace={ready?.workspace || ""}
+              onOpenFile={openFile}
+              collapsed
+              onToggleCollapsed={toggleFilesCollapsed}
+            />
+          </div>
+        ) : null}
 
         <div className="mt-2 shrink-0 border-t border-chrome pt-2">
           {ready ? (
@@ -519,14 +537,6 @@ export default function App() {
             >
               Incognito {sessionState?.incognito ? "on" : incognitoNext ? "next" : ""}
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!ready}
-              onClick={() => setShowFiles((v) => !v)}
-            >
-              {showFiles ? "Hide files" : "Files"}
-            </Button>
           </div>
         </header>
 
@@ -574,6 +584,7 @@ export default function App() {
                 open={editorOpen}
                 filePath={editorFile}
                 workspace={ready?.workspace || ""}
+                revision={editorFileRevision}
                 onClose={clearEditor}
               />
             ) : null}
