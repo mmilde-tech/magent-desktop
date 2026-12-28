@@ -5,7 +5,8 @@
 # app never depends on a source checkout or a dev .venv.
 #
 #   runtime\python.exe            embeddable CPython (PYTHONPATH is ignored because of python*._pth)
-#   runtime\Lib\site-packages     magent-agent[web], magent-desktop-bridge and their dependencies
+#   runtime\Lib\site-packages     magent-agent[web], magent-desktop-bridge and dependencies that need real files
+#   runtime\Lib\site-packages.zip pure-Python dependencies (scripts\pack_runtime.py; fewer files = faster install)
 #   runtime\magent-runtime.json   versions baked into this runtime (diagnostics)
 #   build\magent-desktop.env      env file shipped as resources\magent-desktop.env (no machine paths)
 #
@@ -108,7 +109,13 @@ Invoke-Checked "pip install" {
     & $Py -s -m pip install --no-warn-script-location --no-cache-dir --no-build-isolation "$StageCore[web]" $StageBridge
 }
 
-# 3. Smoke test: imports must resolve from site-packages only (no source checkout on sys.path) -------------
+# 3. Pack pure-Python packages into Lib\site-packages.zip and drop pip/setuptools ---------------------------
+# ~17k loose files made the installer slow (every file is written and virus-scanned one by one); the zip
+# brings that down to ~4k. Packages that use __file__ or ship binaries stay as folders.
+Write-Host "Packing runtime" -ForegroundColor Cyan
+Invoke-Checked "pack_runtime" { & $Py -s (Join-Path $Root "scripts\pack_runtime.py") $Runtime }
+
+# 3b. Smoke test: imports must resolve from site-packages only (no source checkout on sys.path) -------------
 Write-Host "Smoke test" -ForegroundColor Cyan
 $smoke = @'
 import json, os, sys
@@ -116,6 +123,8 @@ runtime = os.path.dirname(os.path.abspath(sys.executable)).lower()
 leaks = [p for p in sys.path if p and not os.path.abspath(p).lower().startswith(runtime)]
 assert not leaks, f"sys.path reaches outside the runtime (user site?): {leaks}"
 import magent, magent.config, magent.core.execution_loop
+import anthropic, openai, httpx, pydantic             # packed into Lib\\site-packages.zip
+assert ".zip" in anthropic.__file__, f"anthropic should load from the zip: {anthropic.__file__}"
 import magent_desktop_bridge, magent_desktop_bridge.server
 from core.user_settings import load_and_apply          # legacy names via the bridge's shim
 import config
