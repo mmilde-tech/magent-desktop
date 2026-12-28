@@ -167,3 +167,51 @@ def _language_for(path: Path) -> str:
         ".ps1": "powershell",
         ".bat": "bat",
     }.get(ext, "plaintext")
+
+def new_backup_store(workspace: Path):
+    """BackupStore that remembers where this Desktop session's edits start.
+
+    BackupStore loads the persisted change log on construction, so every record
+    appended after that belongs to the current session.
+    """
+    from security.backups import BackupStore
+
+    store = BackupStore(workspace)
+    mark_backup_session_start(store)
+    return store
+
+
+def mark_backup_session_start(store) -> None:
+    """Remember how many change records existed when this Desktop session began."""
+    if store is not None and not hasattr(store, "desktop_session_start"):
+        store.desktop_session_start = len(store.changes)
+
+
+def file_changes(store, workspace: Path, rel: str) -> dict:
+    """Content of a file before the agent's first edit in this session.
+
+    original is "" for a file the agent created, None when the file was not
+    changed in this session (or its backup was pruned).
+    """
+    rel_norm = rel.replace("\\", "/").lstrip("/")
+    if _safe_rel(workspace, rel_norm) is None:
+        return {"error": "path outside workspace"}
+    if protected_path_reason_resolved(workspace, rel_norm):
+        return {"path": rel_norm, "changed": False, "original": None}
+    if store is None:
+        return {"path": rel_norm, "changed": False, "original": None}
+    mark_backup_session_start(store)
+    start = int(getattr(store, "desktop_session_start", 0) or 0)
+    first = next(
+        (rec for rec in store.changes[start:] if rec.relative_path == rel_norm),
+        None,
+    )
+    if first is None:
+        return {"path": rel_norm, "changed": False, "original": None}
+    if first.operation == "created_file":
+        return {"path": rel_norm, "changed": True, "created": True, "original": ""}
+    try:
+        original = Path(first.backup_file).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return {"path": rel_norm, "changed": True, "original": None}
+    return {"path": rel_norm, "changed": True, "created": False, "original": original}

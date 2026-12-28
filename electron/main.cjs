@@ -635,6 +635,16 @@ ipcMain.handle("open-external", async (_e, url) => {
   await shell.openExternal(url);
 });
 
+ipcMain.handle("open-folder", async (_e, folder) => {
+  if (typeof folder !== "string" || !folder.trim()) return "No folder";
+  try {
+    if (!fs.statSync(folder).isDirectory()) return "Not a folder";
+  } catch {
+    return "Folder not found";
+  }
+  return shell.openPath(folder);
+});
+
 ipcMain.handle("default-workspace", () => {
   loadDesktopEnv();
   const core = magentCorePath();

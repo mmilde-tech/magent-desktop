@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld("magentDesktop", {
   getBridgeHttp: () => ipcRenderer.invoke("get-bridge-http"),
   getBridgeToken: () => ipcRenderer.invoke("get-bridge-token"),
   openExternal: (url) => ipcRenderer.invoke("open-external", url),
+  openFolder: (folder) => ipcRenderer.invoke("open-folder", folder),
   defaultWorkspace: () => ipcRenderer.invoke("default-workspace"),
   getSetupStatus: () => ipcRenderer.invoke("get-setup-status"),
 });

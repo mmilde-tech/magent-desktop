@@ -53,7 +53,7 @@ def context_meter_event_fields(snap: ContextMemorySnapshot) -> dict[str, Any]:
         "context_model_ctx_tokens": snap.model_ctx_tokens,
     }
 from memory.project_memory import ensure_project_memory
-from security.backups import BackupStore
+from magent_desktop_bridge.workspace_api import new_backup_store
 
 
 def session_snapshot(
@@ -109,7 +109,7 @@ def set_workspace(session: AgentSession, path: Path) -> str | None:
     if not path.is_dir():
         return f"Not a directory: {path}"
     session.workspace = path.resolve()
-    session.backups = BackupStore(session.workspace)
+    session.backups = new_backup_store(session.workspace)
     ensure_project_memory(session.workspace)
     _rebuild_messages(session)
     return None

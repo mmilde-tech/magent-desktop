@@ -121,6 +121,13 @@ cd C:\dev\magent-desktop
 npm run dev
 ```
 
+## What's new (0.3.67)
+
+- **Files always in the sidebar**: the project file tree sits under the chats (the header **Files** button is
+  gone); click **Files** to fold it to one row, and the folder icon opens the project in Explorer
+- **Changes in the file preview**: a file the agent changed in this chat opens as an inline diff — added lines
+  green, removed lines red — with a **Changes / File** toggle; the preview reloads after each agent edit
+
 ## What's new (0.3.66)
 
 - **Anthropic skills**: when a request fits one of Anthropic's public skills (Word, PDF, PowerPoint, Excel,
