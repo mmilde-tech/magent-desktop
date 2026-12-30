@@ -3,15 +3,16 @@ import { useState } from "react";
 import type { PlanStep } from "../hooks/useBridge";
 import { cn } from "../lib/utils";
 
+/** Filled blue circle with a white checkmark. */
 function DoneIcon() {
   return (
-    <svg viewBox="0 0 20 20" className="plan-step-icon" aria-hidden="true">
-      <circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
+    <svg viewBox="0 0 20 20" className="plan-step-icon plan-step-check" aria-hidden="true">
+      <circle cx="10" cy="10" r="9" fill="currentColor" />
       <path
-        d="M6.4 10.3l2.4 2.4 4.8-5"
+        d="M6.2 10.3l2.6 2.6 5-5.4"
         fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
+        stroke="#fff"
+        strokeWidth="1.8"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -27,15 +28,22 @@ function OpenIcon() {
   );
 }
 
-/** Four dots pulsing in turn — CSS only, paused for reduced motion. */
+/** The open circle with a brighter arc spinning around it — CSS only, still for reduced motion. */
 function ActiveIcon() {
   return (
-    <span className="plan-step-icon plan-step-active" aria-hidden="true">
-      <i />
-      <i />
-      <i />
-      <i />
-    </span>
+    <svg viewBox="0 0 20 20" className="plan-step-icon plan-step-active" aria-hidden="true">
+      <circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.35" />
+      <circle
+        cx="10"
+        cy="10"
+        r="8.25"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeDasharray="14 38"
+      />
+    </svg>
   );
 }
 

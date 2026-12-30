@@ -661,8 +661,8 @@ code {
   color: hsl(var(--muted-foreground) / 0.85);
 }
 
-.plan-step-done .plan-step-icon {
-  color: hsl(var(--foreground) / 0.75);
+.plan-step-done .plan-step-icon.plan-step-check {
+  color: #3b82f6;
 }
 
 .plan-step-icon {
@@ -678,35 +678,18 @@ code {
 }
 
 .plan-step-active {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  place-items: center;
-  padding: 2px;
+  color: hsl(var(--foreground) / 0.85);
+  transform-origin: 50% 50%;
+  animation: plan-step-spin 1s linear infinite;
 }
 
-.plan-step-active i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: hsl(var(--foreground) / 0.85);
-  opacity: 0.3;
-  animation: plan-dot-pulse 1.2s ease-in-out infinite;
-}
-
-/* Clockwise: top-left, top-right, bottom-right, bottom-left. */
-.plan-step-active i:nth-child(2) { animation-delay: 0.3s; }
-.plan-step-active i:nth-child(4) { animation-delay: 0.6s; }
-.plan-step-active i:nth-child(3) { animation-delay: 0.9s; }
-
-@keyframes plan-dot-pulse {
-  0%, 100% { opacity: 0.3; }
-  25% { opacity: 1; }
+@keyframes plan-step-spin {
+  to { transform: rotate(360deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .plan-step-active i {
+  .plan-step-active {
     animation: none;
-    opacity: 0.75;
   }
 }
 

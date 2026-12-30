@@ -121,6 +121,11 @@ cd C:\dev\magent-desktop
 npm run dev
 ```
 
+## What's new (0.3.68)
+
+- **Plan checklist icons**: the step in progress shows a spinning arc on its circle (no more pulsing dots), and a
+  finished step turns into a blue circle with a white checkmark
+
 ## What's new (0.3.67)
 
 - **Files always in the sidebar**: the project file tree sits under the chats (the header **Files** button is
