@@ -121,6 +121,13 @@ cd C:\dev\magent-desktop
 npm run dev
 ```
 
+## What's new (0.3.69)
+
+- **Bundles mAgent core 0.5.0 — model tiers**: step, context and prompt budgets now scale with the model and your
+  GPU (`compact` / `standard` / `large` / `frontier`); small local setups behave exactly as before. Claude and
+  cloud providers skip the local tool-call repair. llama-server that runs out of memory while loading is
+  restarted with a smaller context.
+
 ## What's new (0.3.68)
 
 - **Plan checklist icons**: the step in progress shows a spinning arc on its circle (no more pulsing dots), and a
