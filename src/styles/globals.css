@@ -21,7 +21,7 @@
     --destructive: 0 62% 45%;
     --destructive-foreground: 0 0% 98%;
     --ring: 40 8% 70%;
-    --radius: 0.75rem;
+    --radius: 0.625rem;
   }
 
   body {
@@ -40,6 +40,55 @@
   }
   .bg-chrome-handle {
     background-color: hsl(var(--chrome) / 0.12);
+  }
+
+  /* Quiet surfaces for dialogs and settings panels: hairline borders, barely-lifted fill. */
+  .ui-surface {
+    border: 1px solid hsl(var(--chrome) / 0.07);
+    background-color: hsl(var(--chrome) / 0.025);
+    border-radius: var(--radius);
+  }
+  /* A list of rows inside one surface, split by hairlines (instead of one card per row). */
+  .ui-group {
+    border: 1px solid hsl(var(--chrome) / 0.07);
+    background-color: hsl(var(--chrome) / 0.025);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .ui-group > * + * {
+    border-top: 1px solid hsl(var(--chrome) / 0.06);
+  }
+  .ui-section-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground) / 0.85);
+  }
+  /* Text inputs, selects, textareas. */
+  .ui-field {
+    width: 100%;
+    border-radius: calc(var(--radius) - 3px);
+    border: 1px solid hsl(var(--chrome) / 0.1);
+    background-color: hsl(var(--chrome) / 0.03);
+    color: hsl(var(--foreground));
+    font-size: 13px;
+    transition: border-color 120ms, background-color 120ms, box-shadow 120ms;
+  }
+  .ui-field::placeholder {
+    color: hsl(var(--muted-foreground) / 0.7);
+  }
+  .ui-field:hover {
+    border-color: hsl(var(--chrome) / 0.16);
+  }
+  .ui-field:focus,
+  .ui-field:focus-visible {
+    outline: none;
+    border-color: hsl(217 91% 60% / 0.6);
+    box-shadow: 0 0 0 3px hsl(217 91% 60% / 0.15);
+  }
+  select.ui-field option {
+    background: hsl(var(--card));
   }
 
   .chat-message-user-sticky {

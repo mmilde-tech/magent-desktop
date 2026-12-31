@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 BRIDGE_PROTOCOL_VERSION = "1"
-BRIDGE_PACKAGE_VERSION = "0.3.69"
+BRIDGE_PACKAGE_VERSION = "0.3.70"
 
 
 def version_payload() -> dict[str, str]:

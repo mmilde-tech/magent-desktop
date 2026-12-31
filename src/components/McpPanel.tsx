@@ -38,7 +38,7 @@ const STATUS: Record<McpStatus, { text: string; dot: string }> = {
 };
 
 const FIELD =
-  "w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
+  "ui-field px-3 py-2 font-mono text-xs";
 
 export function McpPanel({ state, request, onSetEnabled }: Props) {
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -75,10 +75,13 @@ export function McpPanel({ state, request, onSetEnabled }: Props) {
   const overLimit = (state.tools_enabled ?? 0) > (state.tools_offered ?? 0);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+      <div className="ui-surface flex shrink-0 items-center justify-between gap-3 px-3.5 py-2.5">
+        <div className="flex min-w-0 items-center gap-3">
           <Switch label="MCP servers" checked={Boolean(state.enabled)} onChange={onSetEnabled} />
-          <p className="text-xs text-muted-foreground">Connect apps and services the agent can use as tools.</p>
+          <div className="min-w-0">
+            <div className="text-[13px] font-medium">MCP servers</div>
+            <p className="text-xs text-muted-foreground">Connect apps and services the agent can use as tools.</p>
+          </div>
         </div>
         <Button
           size="sm"
@@ -103,15 +106,15 @@ export function McpPanel({ state, request, onSetEnabled }: Props) {
           do not need.
         </p>
       ) : null}
-      <ScrollArea className="h-[min(48vh,380px)] pr-3">
+      <ScrollArea className="-mr-3 min-h-0 flex-1 pr-3">
         {servers.length ? (
-          <ul className={cn("space-y-3", !state.enabled && "opacity-50")}>
+          <ul className={cn("space-y-2", !state.enabled && "opacity-50")}>
             {servers.map((s) => (
               <ServerCard key={s.name} server={s} active={Boolean(state.enabled)} run={run} onEdit={() => void edit(s)} />
             ))}
           </ul>
         ) : (
-          <p className="py-10 text-center text-sm text-muted-foreground">
+          <p className="ui-surface px-6 py-10 text-center text-[13px] leading-relaxed text-muted-foreground">
             No servers yet. Add one, or paste a config you already use in Cursor or Claude Code.
           </p>
         )}
@@ -137,7 +140,7 @@ function ServerCard({
   const name = s.name;
   const on = s.tools.filter((t) => t.enabled).length;
   return (
-    <li className="rounded-lg border border-border bg-muted/30 p-3">
+    <li className="ui-surface px-3.5 py-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -217,7 +220,7 @@ function ServerCard({
       </div>
 
       {open ? (
-        <ul className="mt-2 divide-y divide-border/60 border-t border-border/60">
+        <ul className="mt-2 divide-y divide-white/[0.06] border-t border-white/[0.06]">
           {s.tools.map((t) => (
             <li key={t.name} className="flex items-start justify-between gap-3 py-2">
               <div className="min-w-0 flex-1">
@@ -316,14 +319,14 @@ function ServerForm({
       }}
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold">{adding ? "Add MCP server" : `Edit ${initial.form.name}`}</h3>
+        <h3 className="text-[13px] font-semibold">{adding ? "Add MCP server" : `Edit ${initial.form.name}`}</h3>
         {adding ? (
           <Button type="button" size="sm" variant="ghost" onClick={() => setJson(json === null ? "" : null)}>
             {json === null ? "Paste JSON instead" : "Use the form"}
           </Button>
         ) : null}
       </div>
-      <ScrollArea className="h-[min(44vh,350px)] pr-3">
+      <ScrollArea className="-mr-3 min-h-0 flex-1 pr-3">
         <div className="space-y-3 p-0.5">
           <div className="grid grid-cols-2 gap-3">
             <Field label={json === null ? "Name" : "Name (if the JSON has none)"}>
@@ -412,7 +415,7 @@ function ServerForm({
           {error}
         </p>
       ) : null}
-      <div className="flex justify-end gap-2 pb-3">
+      <div className="flex shrink-0 justify-end gap-2">
         <Button type="button" size="sm" variant="outline" onClick={onClose}>
           Cancel
         </Button>
@@ -445,7 +448,7 @@ function Select({
 }) {
   return (
     <select
-      className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+      className="ui-field h-8 px-2"
       value={value}
       onChange={(e) => onChange(e.target.value)}
     >

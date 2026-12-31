@@ -57,18 +57,17 @@ export function SlashPalette({ open, onClose, onPick }: Props) {
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-xl gap-0 overflow-hidden p-0">
-        <DialogHeader className="space-y-1.5 px-5 pb-1 pt-5">
+        <DialogHeader className="px-5 pb-1 pt-5">
           <DialogTitle>Commands</DialogTitle>
-          <DialogDescription className="text-xs leading-relaxed">
-            Ctrl+K — slash commands from terminal mAgent
+          <DialogDescription>
+            Slash commands from terminal mAgent
           </DialogDescription>
         </DialogHeader>
         {/* Pad the wrapper: side margins on the full-width input would make the dialog scroll sideways. */}
         <div className="px-5 pb-3 pt-2">
           <Input
-            className="border-border/60 bg-muted/20 shadow-none"
             autoFocus
-            placeholder="Search commands… (/model, /plan, /doctor)"
+            placeholder="Search commands (/model, /plan, /doctor)"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
@@ -79,30 +78,33 @@ export function SlashPalette({ open, onClose, onPick }: Props) {
               <button
                 type="button"
                 className={cn(
-                  "flex w-full flex-col items-start gap-1 rounded-lg px-3 py-2.5 text-left text-sm transition-colors hover:bg-accent/80",
-                  i === idx && "bg-accent",
+                  "flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-left transition-colors hover:bg-white/[0.04]",
+                  i === idx && "bg-white/[0.07] hover:bg-white/[0.07]",
                 )}
                 onClick={() => {
                   onPick(c.example || c.command);
                   onClose();
                 }}
               >
-                <span className="font-mono text-sky-300">{c.command}</span>
-                <span className="text-muted-foreground">{c.description}</span>
-                {c.passive ? (
-                  <span className="mt-0.5 text-[10px] uppercase tracking-wide text-muted-foreground/80">
-                    read-only
-                  </span>
-                ) : null}
+                <span className="flex items-center gap-2">
+                  <span className="font-mono text-[13px] text-sky-300">{c.command}</span>
+                  {c.passive ? (
+                    <span className="rounded border border-white/[0.08] px-1 text-[10px] text-muted-foreground">read-only</span>
+                  ) : null}
+                </span>
+                <span className="text-xs leading-relaxed text-muted-foreground">{c.description}</span>
               </button>
             </li>
           ))}
           {filtered.length === 0 && (
-            <li className="px-3 py-6 text-center text-sm text-muted-foreground">No matches</li>
+            <li className="px-3 py-8 text-center text-[13px] text-muted-foreground">No matches</li>
           )}
         </ul>
-        <p className="border-t border-border/60 px-5 py-2.5 text-xs text-muted-foreground">
-          ↑↓ navigate · Enter insert · Esc close
+        <p className="flex gap-4 border-t border-white/[0.06] px-5 py-2.5 text-[11px] text-muted-foreground">
+          <span><Kbd>↑↓</Kbd> navigate</span>
+          <span><Kbd>Enter</Kbd> insert</span>
+          <span><Kbd>Esc</Kbd> close</span>
+          <span className="ml-auto"><Kbd>Ctrl</Kbd> <Kbd>K</Kbd></span>
         </p>
       </DialogContent>
     </Dialog>
@@ -120,4 +122,11 @@ export function useSlashPaletteHotkey(onOpen: () => void) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onOpen]);
+}
+function Kbd({ children }: { children: string }) {
+  return (
+    <kbd className="rounded border border-white/[0.1] bg-white/[0.04] px-1 py-px font-sans text-[10.5px] text-foreground/80">
+      {children}
+    </kbd>
+  );
 }

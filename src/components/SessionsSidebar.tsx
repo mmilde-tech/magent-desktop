@@ -129,7 +129,7 @@ export function SessionsSidebar({
       </Collapsible>
 
       <Dialog open={confirmDeleteAll} onOpenChange={setConfirmDeleteAll}>
-        <DialogContent className="max-w-sm border-border/50">
+        <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>Delete all sessions?</DialogTitle>
             <DialogDescription>
@@ -137,7 +137,7 @@ export function SessionsSidebar({
               project from disk. This cannot be undone. Your current chat will start fresh.
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmDeleteAll(false)}>
               Cancel
             </Button>
@@ -155,7 +155,7 @@ export function SessionsSidebar({
       </Dialog>
 
       <Dialog open={!!pendingDelete} onOpenChange={(v) => !v && setPendingDelete(null)}>
-        <DialogContent className="max-w-sm border-border/50">
+        <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>Delete session?</DialogTitle>
             <DialogDescription>
@@ -166,7 +166,7 @@ export function SessionsSidebar({
               ) : null}
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter>
             <Button variant="outline" onClick={() => setPendingDelete(null)}>
               Cancel
             </Button>

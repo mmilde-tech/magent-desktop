@@ -697,15 +697,13 @@ export default function App() {
             <DialogHeader className="min-h-0 min-w-0 flex-1">
               <DialogTitle className="break-words leading-snug">{confirm?.title}</DialogTitle>
               <DialogDescription asChild>
-                <pre className="mt-2 max-h-[50vh] min-h-0 min-w-0 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-muted/40 p-3 font-mono text-xs text-foreground [overflow-wrap:anywhere]">
+                <pre className="ui-surface mt-3 max-h-[50vh] min-h-0 min-w-0 overflow-auto whitespace-pre-wrap break-words px-3.5 py-3 font-mono text-xs leading-relaxed text-foreground/90 [overflow-wrap:anywhere]">
                   {confirm?.body}
                 </pre>
               </DialogDescription>
             </DialogHeader>
-            <p className="shrink-0 text-xs text-muted-foreground">
-              mAgent is waiting for your choice. Use Deny or Allow — clicking outside will not dismiss this prompt.
-            </p>
-            <DialogFooter className="shrink-0 flex-wrap gap-2 sm:space-x-0">
+            <DialogFooter className="shrink-0 flex-wrap">
+              <p className="mr-auto text-xs text-muted-foreground">mAgent is waiting for your choice.</p>
               <Button variant="outline" onClick={() => respondConfirm(false)}>
                 Deny
               </Button>

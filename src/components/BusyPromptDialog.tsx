@@ -27,18 +27,18 @@ export function BusyPromptDialog({
 }: Props) {
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-md border-border/50">
+      <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Agent is busy</DialogTitle>
           <DialogDescription>
             Run this prompt now (stops the current task) or add it to the queue.
           </DialogDescription>
         </DialogHeader>
-        <p className="max-h-32 overflow-y-auto whitespace-pre-wrap rounded-md border border-border/40 bg-muted/30 p-3 text-sm text-foreground">
+        <p className="ui-surface max-h-32 overflow-y-auto whitespace-pre-wrap px-3.5 py-2.5 text-[13px] leading-relaxed text-foreground/90">
           {preview}
         </p>
-        <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" onClick={onClose}>
+        <DialogFooter>
+          <Button type="button" variant="ghost" onClick={onClose}>
             Cancel
           </Button>
           {queueEnabled && (

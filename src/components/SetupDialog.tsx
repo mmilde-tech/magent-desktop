@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { InternetMode, SetupState } from "../hooks/useBridge";
+import { cn } from "../lib/utils";
 import { INTERNET_OPTIONS } from "./InternetMenu";
 import { Button } from "./ui/button";
 import {
@@ -36,7 +37,7 @@ export function SetupDialog({ setup, onRun, onClose, internetMode, onSetInternet
 
   return (
     <Dialog open onOpenChange={(v) => !v && !setup.running && onClose()}>
-      <DialogContent className="max-w-xl border-border/50">
+      <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>{setup.done ? "mAgent is ready" : "Set up a local AI model"}</DialogTitle>
           <DialogDescription>
@@ -47,45 +48,44 @@ export function SetupDialog({ setup, onRun, onClose, internetMode, onSetInternet
         </DialogHeader>
 
         {!started && (
-          <div className="space-y-3 text-sm">
-            {setup.hardware && <p className="text-muted-foreground">This computer: {setup.hardware}</p>}
-            <div className="space-y-1">
-              {setup.models.map((m) => (
-                <label key={m.key} className="flex cursor-pointer items-center gap-2">
-                  <input
-                    type="radio"
-                    name="setup-model"
-                    checked={model === m.key}
-                    onChange={() => setModel(m.key)}
-                  />
-                  <span>
-                    {m.label} — {m.size_gb} GB download
-                    {m.recommended && <span className="text-primary"> (recommended)</span>}
-                  </span>
-                </label>
-              ))}
-            </div>
-            {internetMode && (
-              <div className="space-y-1">
-                <p className="font-medium">May mAgent use the internet (web search, git push/pull, downloads)?</p>
-                {INTERNET_OPTIONS.map((o) => (
-                  <label key={o.mode} className="flex cursor-pointer items-start gap-2">
-                    <input
-                      type="radio"
-                      name="setup-internet"
-                      className="mt-1"
-                      checked={internetMode === o.mode}
-                      onChange={() => onSetInternet(o.mode)}
-                    />
-                    <span>
-                      {o.label}
-                      {o.mode === "ask" && <span className="text-primary"> (recommended)</span>}
-                      <span className="block text-xs text-muted-foreground">{o.hint}</span>
-                    </span>
-                  </label>
-                ))}
-                <p className="text-xs text-muted-foreground">You can change this at any time with the internet button.</p>
+          <div className="space-y-5">
+            <section className="space-y-2">
+              <div className="flex items-baseline justify-between gap-3 px-0.5">
+                <h3 className="ui-section-label">Model</h3>
+                {setup.hardware && <span className="truncate text-xs text-muted-foreground">{setup.hardware}</span>}
               </div>
+              <div className="ui-group" role="radiogroup" aria-label="Model">
+                {setup.models.map((m) => (
+                  <OptionRow
+                    key={m.key}
+                    checked={model === m.key}
+                    onSelect={() => setModel(m.key)}
+                    label={m.label}
+                    tag={m.recommended ? "Recommended" : undefined}
+                    meta={`${m.size_gb} GB`}
+                  />
+                ))}
+              </div>
+            </section>
+            {internetMode && (
+              <section className="space-y-2">
+                <h3 className="ui-section-label px-0.5">Internet access</h3>
+                <p className="px-0.5 text-xs leading-relaxed text-muted-foreground">
+                  May mAgent use the internet for web search, git push/pull and downloads? You can change this any time.
+                </p>
+                <div className="ui-group" role="radiogroup" aria-label="Internet access">
+                  {INTERNET_OPTIONS.map((o) => (
+                    <OptionRow
+                      key={o.mode}
+                      checked={internetMode === o.mode}
+                      onSelect={() => onSetInternet(o.mode)}
+                      label={o.label}
+                      hint={o.hint}
+                      tag={o.mode === "ask" ? "Recommended" : undefined}
+                    />
+                  ))}
+                </div>
+              </section>
             )}
           </div>
         )}
@@ -94,10 +94,10 @@ export function SetupDialog({ setup, onRun, onClose, internetMode, onSetInternet
           <div className="space-y-2">
             {setup.progress && (
               <div>
-                <div className="h-2 w-full overflow-hidden rounded bg-muted">
-                  <div className="h-2 bg-primary transition-all" style={{ width: `${setup.progress.pct}%` }} />
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+                  <div className="h-full rounded-full bg-[#3b82f6] transition-all" style={{ width: `${setup.progress.pct}%` }} />
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1.5 text-xs tabular-nums text-muted-foreground">
                   {setup.progress.pct}% — {setup.progress.doneMb.toLocaleString()} /{" "}
                   {setup.progress.totalMb.toLocaleString()} MB
                 </p>
@@ -105,7 +105,7 @@ export function SetupDialog({ setup, onRun, onClose, internetMode, onSetInternet
             )}
             <pre
               ref={logRef}
-              className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-md border border-border/40 bg-muted/30 p-3 font-mono text-xs"
+              className="ui-surface max-h-64 overflow-y-auto whitespace-pre-wrap px-3.5 py-3 font-mono text-xs leading-relaxed text-foreground/85"
             >
               {setup.log.join("\n")}
             </pre>
@@ -114,9 +114,9 @@ export function SetupDialog({ setup, onRun, onClose, internetMode, onSetInternet
 
         {setup.error && <p className="text-sm text-destructive">{setup.error}</p>}
 
-        <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-end">
+        <DialogFooter>
           {!setup.running && (
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="ghost" onClick={onClose}>
               {setup.done ? "Close" : "Later"}
             </Button>
           )}
@@ -125,9 +125,59 @@ export function SetupDialog({ setup, onRun, onClose, internetMode, onSetInternet
               {setup.error ? "Try again" : "Set up automatically"}
             </Button>
           )}
-          {setup.running && <p className="text-sm text-muted-foreground">Working… downloads resume if interrupted.</p>}
+          {setup.running && <p className="text-xs text-muted-foreground">Working… downloads resume if interrupted.</p>}
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** One choice in a grouped radio list: label, optional hint/tag/meta, round indicator on the right. */
+function OptionRow({
+  checked,
+  onSelect,
+  label,
+  hint,
+  tag,
+  meta,
+}: {
+  checked: boolean;
+  onSelect: () => void;
+  label: string;
+  hint?: string;
+  tag?: string;
+  meta?: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={checked}
+      onClick={onSelect}
+      className={cn(
+        "flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors focus-visible:bg-white/[0.04] focus-visible:outline-none",
+        checked ? "bg-[#3b82f6]/[0.08]" : "hover:bg-white/[0.03]",
+      )}
+    >
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2 text-[13px] font-medium">
+          {label}
+          {tag && (
+            <span className="rounded-md bg-[#3b82f6]/15 px-1.5 py-px text-[10.5px] font-medium text-[#93c5fd]">{tag}</span>
+          )}
+        </span>
+        {hint && <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{hint}</span>}
+      </span>
+      {meta && <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{meta}</span>}
+      <span
+        aria-hidden
+        className={cn(
+          "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors",
+          checked ? "border-[#3b82f6] bg-[#3b82f6]" : "border-white/25",
+        )}
+      >
+        {checked && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+      </span>
+    </button>
   );
 }

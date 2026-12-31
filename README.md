@@ -121,6 +121,14 @@ cd C:\dev\magent-desktop
 npm run dev
 ```
 
+## What's new (0.3.70)
+
+- **Redesigned dialogs**: Settings, setup, permission, busy-prompt, delete and command-palette dialogs share one
+  quieter look — grouped rows instead of one card per setting, smaller tabs and switches (blue when on), a fixed-size
+  Settings window, and no focus ring flashing on open
+- **Fixed highlights**: the current chat in the sidebar, dropdown items on hover and the selected palette row show
+  again (a duplicate `--accent` color variable had hidden them)
+
 ## What's new (0.3.69)
 
 - **Bundles mAgent core 0.5.0 — model tiers**: step, context and prompt budgets now scale with the model and your

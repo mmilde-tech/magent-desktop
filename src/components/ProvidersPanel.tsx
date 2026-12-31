@@ -22,32 +22,36 @@ export function ProvidersPanel({ active, state, busy, onLoad, onUse, onDeclineCo
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <p className="text-xs text-muted-foreground">
+      <p className="text-xs leading-relaxed text-muted-foreground">
         Local providers keep everything on this computer. Cloud providers receive your messages, files the agent reads
         and command output. Add providers in <code className="text-xs">config.toml</code> (see docs/PROVIDERS.md); API
         keys stay in your environment or the OS keychain.
       </p>
       {state.note ? <p className="text-xs text-amber-500">{state.note}</p> : null}
       {state.message ? <p className="text-xs text-emerald-500">{state.message}</p> : null}
-      <ScrollArea className="h-[min(40vh,320px)] pr-3">
-        <ul className="space-y-2">
+      <ScrollArea className="-mr-3 min-h-0 flex-1 pr-3">
+        <ul className="ui-group">
           {state.rows.map((row) => (
             <li
               key={row.name}
-              className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3"
+              className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3"
             >
               <div className="min-w-[12rem] flex-1">
-                <div className="flex items-center gap-2 text-sm font-medium">
+                <div className="flex items-center gap-2 text-[13px] font-medium">
                   <span>{row.name}</span>
                   <span
                     className={
-                      "rounded px-1.5 py-0.5 text-[10px] " +
-                      (row.local ? "bg-emerald-500/15 text-emerald-500" : "bg-sky-500/15 text-sky-400")
+                      "rounded-md px-1.5 py-px text-[10.5px] font-medium " +
+                      (row.local ? "bg-emerald-500/10 text-emerald-400" : "bg-sky-500/10 text-sky-400")
                     }
                   >
-                    {row.local ? "local" : "☁ cloud"}
+                    {row.local ? "Local" : "Cloud"}
                   </span>
-                  {row.active ? <span className="text-[10px] text-muted-foreground">in use</span> : null}
+                  {row.active ? (
+                    <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#3b82f6]" aria-hidden /> In use
+                    </span>
+                  ) : null}
                 </div>
                 <p className="mt-0.5 break-all text-xs text-muted-foreground">
                   {row.kind} · {row.where}
@@ -70,6 +74,7 @@ export function ProvidersPanel({ active, state, busy, onLoad, onUse, onDeclineCo
                 </Button>
                 <Button
                   size="sm"
+                  variant={row.active ? "secondary" : "default"}
                   disabled={row.active || busy || !state.canSwitch}
                   title={busy ? "Wait for the current turn to finish" : undefined}
                   onClick={() => onUse(row.name)}
@@ -79,12 +84,12 @@ export function ProvidersPanel({ active, state, busy, onLoad, onUse, onDeclineCo
               </div>
             </li>
           ))}
-          {!state.rows.length ? <li className="text-sm text-muted-foreground">Loading…</li> : null}
+          {!state.rows.length ? <li className="px-3.5 py-6 text-center text-[13px] text-muted-foreground">Loading…</li> : null}
         </ul>
       </ScrollArea>
       {state.usage ? (
-        <section className="rounded-lg border border-border p-3">
-          <h3 className="mb-1 text-sm font-semibold">Usage this session</h3>
+        <section className="ui-surface shrink-0 px-3.5 py-3">
+          <h3 className="ui-section-label mb-1.5">Usage this session</h3>
           <pre className="whitespace-pre-wrap font-mono text-[11px] text-muted-foreground">
             {state.usage.lines.join("\n")}
           </pre>
@@ -92,11 +97,11 @@ export function ProvidersPanel({ active, state, busy, onLoad, onUse, onDeclineCo
       ) : null}
 
       <Dialog open={Boolean(state.consent)} onOpenChange={(v) => !v && onDeclineConsent()}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Use a cloud provider?</DialogTitle>
             <DialogDescription asChild>
-              <pre className="whitespace-pre-wrap font-sans text-sm text-foreground/90">{state.consent?.text}</pre>
+              <pre className="whitespace-pre-wrap font-sans text-[13px] leading-relaxed text-foreground/85">{state.consent?.text}</pre>
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

@@ -18,7 +18,7 @@
   --popover: 240 5% 9%;
   --popover-foreground: 240 5% 96%;
   --ring: 40 8% 70%;
-  --radius: 0.75rem;
+  --radius: 0.625rem;
 
   /* Legacy layout tokens */
   --bg: #0c0c0e;
@@ -27,8 +27,8 @@
   --text: #f4f4f5;
   --text-muted: #a1a1aa;
   --dim: #71717a;
-  --accent: #3b82f6;
-  --accent-hover: #2563eb;
+  --accent-blue: #3b82f6;
+  --accent-blue-hover: #2563eb;
   --danger: #f87171;
   --sidebar-w: 260px;
   --font: "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -86,7 +86,7 @@ code {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-blue);
 }
 
 .brand-name {
@@ -110,7 +110,7 @@ code {
 }
 
 .btn-primary {
-  background: var(--accent);
+  background: var(--accent-blue);
   color: #fff;
   border: none;
   border-radius: 10px;
@@ -120,7 +120,7 @@ code {
 }
 
 .btn-primary:hover {
-  background: var(--accent-hover);
+  background: var(--accent-blue-hover);
 }
 
 .btn-primary:disabled {
@@ -858,7 +858,7 @@ code {
   height: 36px;
   border-radius: 50%;
   border: none;
-  background: var(--accent);
+  background: var(--accent-blue);
   color: #fff;
   font-size: 1.1rem;
   cursor: pointer;
@@ -1307,7 +1307,7 @@ code {
 }
 
 .toggle input:checked + .toggle-ui {
-  background: var(--accent);
+  background: var(--accent-blue);
 }
 
 .toggle input:checked + .toggle-ui::before {
@@ -1353,7 +1353,7 @@ code {
 }
 
 .active-pill {
-  border-color: var(--accent);
+  border-color: var(--accent-blue);
   color: #bfdbfe;
 }
 
